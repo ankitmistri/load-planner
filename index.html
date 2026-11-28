@@ -1,0 +1,2097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vinod Mistri · Load Planner</title>
+<meta name="theme-color" content="#0b1229">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>/* apply saved light / dark choice before the page draws */ try{ const t = localStorage.getItem("gal-theme"); if(t) document.documentElement.dataset.theme = t; }catch(e){}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ===== theme tokens ===== */
+:root{
+  --bg:#f3f5f9; --bg2:#eef1f6; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --line2:#cbd5e1;
+  --accent:#4f46e5; --accent2:#7c3aed; --accent-ink:#ffffff; --accent-soft:#eef2ff;
+  --ok:#047857; --ok-bg:#d1fae5; --warn:#b45309; --warn-bg:#fef3c7; --bad:#b91c1c; --bad-bg:#fee2e2;
+  --tin:#92400e; --tin-bg:#ffedd5; --bar:#e2e8f0;
+  --hdr1:#0b1229; --hdr2:#1e1b4b;
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 8px 24px -14px rgba(15,23,42,.18);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1020; --bg2:#111831; --card:#141b31; --ink:#e7ebf5; --muted:#94a3b8; --line:#243050; --line2:#33406a;
+    --accent:#818cf8; --accent2:#a78bfa; --accent-ink:#0b1020; --accent-soft:#1e2350;
+    --ok:#34d399; --ok-bg:#0f2f25; --warn:#fbbf24; --warn-bg:#3a2b0b; --bad:#f87171; --bad-bg:#3b1416;
+    --tin:#fdba74; --tin-bg:#3b2410; --bar:#243050; --hdr1:#070b18; --hdr2:#1a1745;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px -16px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1020; --bg2:#111831; --card:#141b31; --ink:#e7ebf5; --muted:#94a3b8; --line:#243050; --line2:#33406a;
+  --accent:#818cf8; --accent2:#a78bfa; --accent-ink:#0b1020; --accent-soft:#1e2350;
+  --ok:#34d399; --ok-bg:#0f2f25; --warn:#fbbf24; --warn-bg:#3a2b0b; --bad:#f87171; --bad-bg:#3b1416;
+  --tin:#fdba74; --tin-bg:#3b2410; --bar:#243050; --hdr1:#070b18; --hdr2:#1a1745;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px -16px rgba(0,0,0,.6);
+}
+/* ===== base ===== */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background-image:radial-gradient(1200px 400px at 85% -120px, color-mix(in srgb, var(--accent) 10%, transparent), transparent);
+  background-attachment:fixed}
+::selection{background:color-mix(in srgb, var(--accent) 30%, transparent)}
+/* ===== header ===== */
+header{position:sticky;top:0;z-index:20;background:linear-gradient(110deg,var(--hdr1),var(--hdr2));color:#fff;
+  padding:10px 20px;display:flex;gap:18px;align-items:center;box-shadow:0 6px 20px -12px rgba(0,0,0,.6)}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#f59e0b,#f97316 55%,#ec4899);box-shadow:0 4px 14px -4px rgba(249,115,22,.7)}
+.logo svg{width:22px;height:22px}
+.brand h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.brand small{display:block;font-size:11px;color:#a5b4fc;font-weight:500;letter-spacing:.02em}
+nav{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+nav::-webkit-scrollbar{display:none}
+nav button{display:flex;align-items:center;gap:7px;white-space:nowrap;background:none;border:0;color:#c7d2fe;
+  padding:8px 13px;border-radius:10px;cursor:pointer;font:inherit;font-weight:500;transition:background .15s,color .15s}
+nav button svg{width:16px;height:16px;opacity:.85;flex:none}
+nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+nav button.on{background:rgba(255,255,255,.14);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.themebtn{flex:none;background:rgba(255,255,255,.1);border:0;color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
+.themebtn:hover{background:rgba(255,255,255,.18)}
+.themebtn svg{width:18px;height:18px}
+/* ===== layout ===== */
+main{max-width:1240px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow);min-width:0}
+.card .card{box-shadow:none;border-radius:12px}
+h2{font-size:16px;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:14px;margin:0 0 8px;font-weight:650}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.hide{display:none!important}
+details>summary{cursor:pointer;color:var(--accent);font-weight:600;padding:4px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"\25B8";display:inline-block;margin-right:6px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+/* ===== controls ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+  border:0;border-radius:10px;padding:8px 15px;font:inherit;font-weight:600;cursor:pointer;
+  box-shadow:0 4px 12px -6px color-mix(in srgb, var(--accent) 80%, transparent);transition:transform .12s, box-shadow .12s, filter .12s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn:active{transform:none}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line2);font-weight:500;box-shadow:none}
+.btn.sec:hover{border-color:var(--accent);color:var(--accent);filter:none}
+.btn.tiny{padding:4px 10px;font-size:12.5px;border-radius:8px}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-height:32px;
+  transition:border-color .12s, box-shadow .12s;max-width:100%}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)}
+input[type=checkbox],input[type=radio]{min-height:0;width:16px;height:16px;accent-color:var(--accent);vertical-align:-3px}
+input[type=range]{accent-color:var(--accent);min-height:0;padding:0;border:0;box-shadow:none}
+input.n{width:96px;text-align:right;font-variant-numeric:tabular-nums}
+input.n2{width:72px;text-align:right;font-variant-numeric:tabular-nums}
+/* ===== tables ===== */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;max-width:100%}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;background:var(--bg2)}
+tr:hover>td{background:color-mix(in srgb, var(--accent) 4%, transparent)}
+td.r,th.r{text-align:right}
+/* ===== pills, stats, bars ===== */
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1.6}
+.ok{background:var(--ok-bg);color:var(--ok)} .warn{background:var(--warn-bg);color:var(--warn)} .bad{background:var(--bad-bg);color:var(--bad)}
+.tin{background:var(--tin-bg);color:var(--tin)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 12px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.stat b{display:block;font-size:21px;font-weight:750;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--bar);border-radius:999px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#34d399)}
+.bar i.w{background:linear-gradient(90deg,#f59e0b,#fbbf24)} .bar i.b{background:linear-gradient(90deg,#dc2626,#f87171)}
+/* ===== upload boxes ===== */
+.drop{position:relative;border:2px dashed var(--line2);border-radius:14px;padding:20px 18px 18px 74px;text-align:left;cursor:pointer;min-height:78px;
+  background:linear-gradient(180deg,var(--card),var(--bg2));transition:border-color .15s, background .15s, transform .15s}
+.drop::before{content:"";position:absolute;left:18px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:12px;
+  background:var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3Cpath d='M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3'/%3E%3C/svg%3E") center/22px no-repeat}
+.drop:hover,.drop.hover{border-color:var(--accent);background:var(--accent-soft)}
+.drop.hover{transform:scale(1.01)}
+.drop b{font-weight:650}
+/* ===== options / alternatives ===== */
+.alt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer;
+  background:var(--card);transition:border-color .12s, background .12s}
+.alt:hover{border-color:var(--line2);background:var(--bg2)}
+.alt.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
+/* ===== toast ===== */
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:500;
+  opacity:0;transition:opacity .2s, transform .2s;pointer-events:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);z-index:60;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* ===== 3D viewer ===== */
+#viewer{position:fixed;inset:0;background:rgba(6,10,24,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;z-index:50;padding:18px}
+#viewer.on{display:flex}
+.vbox{background:var(--card);border:1px solid var(--line);border-radius:18px;flex:1;display:grid;grid-template-columns:1fr 320px;grid-template-rows:auto 1fr;overflow:hidden;min-width:0;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.vhead{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.vhead b{font-size:15px}
+#vcanvas{position:relative;min-height:300px;background:radial-gradient(ellipse at 50% 30%, var(--bg2), var(--bg))}
+#vcanvas canvas{display:block;width:100%;height:100%}
+#vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+#vtip{position:absolute;display:none;pointer-events:none;z-index:5;max-width:290px;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;box-shadow:0 12px 32px -10px rgba(0,0,0,.45)}
+#vtip b{font-size:13px}
+#vsel{margin-top:10px}
+.vside{border-left:1px solid var(--line);padding:14px;overflow:auto;font-size:13px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.lg{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+/* ===== tablet & phone ===== */
+@media (max-width:900px){
+  header{padding:10px 14px;gap:12px}
+  .brand small{display:none}
+}
+@media (max-width:760px){
+  body{font-size:14.5px}
+  header{flex-wrap:wrap;padding:10px 12px 0}
+  .brand{flex:1}
+  nav{order:3;flex-basis:100%;margin:0 -12px;padding:6px 12px 8px;gap:2px}
+  nav button{padding:8px 11px}
+  main{padding:12px}
+  .card{padding:14px;border-radius:12px;margin-bottom:12px}
+  .grid{gap:12px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat b{font-size:18px}
+  /* 16px inputs stop phones zooming in while typing; bigger tap targets */
+  input,select{font-size:16px;min-height:40px}
+  input[type=checkbox],input[type=radio]{width:20px;height:20px}
+  .btn{min-height:40px;padding:9px 14px}
+  .btn.tiny{min-height:34px;padding:6px 10px}
+  .drop{padding:16px 14px 14px 68px}
+  .drop::before{left:14px}
+  .alt{padding:10px}
+  th,td{padding:8px 7px}
+  #viewer{padding:0}
+  .vbox{border-radius:0;grid-template-columns:1fr;grid-template-rows:auto 55vh auto}
+  .vside{border-left:0;border-top:1px solid var(--line)}
+}
+/* ===== print ===== */
+@media print{
+  header,nav,.noprint,.themebtn{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:1px solid #999;break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></div>
+    <div><h1>Vinod Mistri's Load Planner</h1><small>Gokul Agri · Logistics</small></div>
+  </div>
+  <nav id="nav">
+    <button data-tab="plan" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>Plan dispatch</button>
+    <button data-tab="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>Quick calculator</button>
+    <button data-tab="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Products &amp; weights</button>
+    <button data-tab="trucks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Trucks &amp; freight</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; backup</button>
+  </nav>
+  <button class="themebtn" id="themeBtn" title="Switch light / dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+</header>
+<main>
+  <section id="tab-plan"></section>
+  <section id="tab-calc" class="hide"></section>
+  <section id="tab-products" class="hide"></section>
+  <section id="tab-trucks" class="hide"></section>
+  <section id="tab-settings" class="hide"></section>
+</main>
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept=".xlsx,.xls,.csv,image/*" multiple class="hide">
+<div id="viewer" class="noprint">
+  <div class="vbox">
+    <div class="vhead">
+      <b id="vtitle">3D stacking view</b><span id="vstats" class="small muted"></span>
+      <span style="flex:1"></span>
+      <button class="btn sec tiny" data-cam="3d">3D</button><button class="btn sec tiny" data-cam="side">Side</button><button class="btn sec tiny" data-cam="top">Top</button><button class="btn sec tiny" data-cam="back">Back (door)</button>
+      <button class="btn tiny" id="vclose">Close</button>
+    </div>
+    <div id="vcanvas"><div id="vmsg">Loading…</div></div>
+    <div class="vside">
+      <div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)">
+        <b>Vehicle</b>
+        <select id="vtruck" style="width:100%;margin:4px 0"></select>
+        <div id="vcustom" class="row small hide" style="gap:6px;margin-bottom:4px">L ft <input class="n2" id="vlen" type="number" step="0.5"> W ft <input class="n2" id="vwid" type="number" step="0.1"> MT <input class="n2" id="vpay" type="number" step="0.5"></div>
+        <b>Loading style</b>
+        <select id="vstyle" style="width:100%;margin:4px 0">
+          <option value="spread">Spread over whole body (lower stacks)</option>
+          <option value="compact">Keep compact from front (as planned)</option>
+        </select>
+        <div id="vcmp" class="small" style="margin:6px 0"></div>
+        <button class="btn" id="vfinal" style="width:100%">Use this vehicle for this truck</button>
+      </div>
+      <div><b>Show up to height</b> <span id="vcutlbl" class="muted small"></span></div>
+      <input type="range" id="vcut" min="0" max="100" value="100" style="width:100%">
+      <p class="muted small">Drag to see the load layer by layer. Drag in the picture to rotate, scroll to zoom, right-drag to move. Front (cab) is the dark block. Green frame = normal height limit, amber = with extra height allowance.</p>
+      <div id="vsel"></div>
+      <div id="vlegend"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- storage ---------- */
+const KEY = "gal-load-planner-v1";
+const DEFAULTS = {
+  trucks: [
+    {name:"22 ft open", len:22, wid:7.5, pay:16, on:true},
+    {name:"25 ft open", len:25, wid:7.5, pay:20, on:true},
+    {name:"27 ft open", len:27, wid:8,   pay:25, on:true},
+    {name:"30 ft open", len:30, wid:8,   pay:30, on:true}
+  ],
+  set: {overload:1, heightFt:8, extraFt:0.5, tol:0.5, eff:0.85},
+  // header/footer of the delivery order sent to the commercial team
+  doSet: {company:"GOKUL AGRI INTERNATIONAL LIMITED", subtitle:"(STOCK TRANSFER DELIVERY ORDER FROM SIDHPUR PLANT)", title:"DELIVERY ORDER",
+          ref:"DO/26-27", from:"Ahmedabad HO.", plant:"SIDHPUR", attn:"", marketing:"", logistics:""},
+  products: {},     // code -> {desc,type,kg,doKg,l,w,h (mm),src:'std'|'do'|'manual',std,stdAuto,stdLocked}
+  overrides: {},    // partyCode -> code -> {l,w,h} in mm
+  rates: {},        // DELIVERY AT -> Rs per MT
+  std: [],          // standard gross weight list: [{name, net, kg}]
+  stdDate: "", stdFile: "",
+  spec: [],         // carton specification: [{name, ply, l, w, h, tol, status, section}] in mm
+  specFile: "", specTitle: "",
+  ver: 4
+};
+// v1 stored sizes in cm and used a 'learned' flag; convert once.
+function migrate(m){
+  if(!m.ver || m.ver < 2){
+    for(const p of Object.values(m.products||{})){
+      ["l","w","h"].forEach(k => p[k] = Math.round((p[k]||0)*10));
+      p.doKg = p.doKg ?? p.kg; p.src = p.src || (p.learned ? "do" : "manual"); delete p.learned;
+    }
+    for(const o of Object.values(m.overrides||{})) for(const d of Object.values(o)) ["l","w","h"].forEach(k => d[k] = Math.round((d[k]||0)*10));
+    m.ver = 2;
+  }
+  if(m.ver < 3){
+    // old estimated tin size 240×240×340 -> measured 242×242×330 (only where it was never changed by hand)
+    for(const p of Object.values(m.products||{})) if(p.type==="tin" && p.l===240 && p.w===240 && p.h===340){ p.l = 242; p.w = 242; p.h = 330; }
+    m.ver = 3;
+  }
+  if(m.ver < 4){
+    // remember where each size came from: untouched defaults are estimates, anything else was typed by you
+    for(const p of Object.values(m.products||{})) if(!p.dimSrc){ const d = defaultDims(p.desc||""); p.dimSrc = (p.l===d[0] && p.w===d[1] && p.h===d[2]) ? "est" : "manual"; }
+    m.ver = 4;
+  }
+  return m;
+}
+function loadM(){
+  try{ const s = localStorage.getItem(KEY); if(s){ const m = migrate(JSON.parse(s)); return Object.assign(structuredClone(DEFAULTS), m, {set:Object.assign({}, DEFAULTS.set, m.set||{}), doSet:Object.assign({}, DEFAULTS.doSet, m.doSet||{})}); } }catch(e){}
+  return structuredClone(DEFAULTS);
+}
+let M = loadM();
+function saveM(){ try{ localStorage.setItem(KEY, JSON.stringify(M)); }catch(e){} }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f2 = n => (Math.round(n*100)/100).toFixed(2);
+const f3 = n => (Math.round(n*1000)/1000).toFixed(3);
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); setTimeout(()=>el.classList.remove("on"),1800); }
+function typeOf(desc){ return /\bTIN\b/i.test(desc) ? "tin" : "other"; }
+// Default sizes in mm (L x W x H). Tin = measured size; all other cartons/jars are ESTIMATES until you enter real sizes
+// (none of the DO / QC / delivery order files contain sizes). Edit in Products tab or per party.
+function defaultDims(desc){ return defaultDimsCm(desc).map(x => Math.round(x*10)); }
+function defaultDimsCm(desc){
+  const d = desc.toUpperCase();
+  if(/\bTIN\b/.test(d)) return [24.2,24.2,33];   // measured: 242 × 242 × 330 mm (given by logistics)
+  if(/15\s*LTR\s*JAR|15LTR\s*JAR/.test(d)) return [28,24,38];
+  if(/4\s*X\s*5\s*LTR/.test(d)) return [40,32,32];
+  if(/4\s*X\s*4\s*KG/.test(d)) return [38,30,30];
+  if(/8\s*X\s*2\s*LTR/.test(d)) return [42,30,32];
+  if(/6\s*X\s*2\s*LTR/.test(d)) return [36,26,32];
+  if(/POUCH/.test(d)) return /10\s*X\s*1/.test(d) ? [34,26,18] : [38,28,20];
+  if(/24\s*X\s*500/.test(d)) return [35,26,24];
+  if(/60\s*X\s*200/.test(d)) return [40,30,25];
+  if(/12\s*X\s*1/.test(d)) return [33,25,30];
+  return [35,28,28];
+}
+// "106115 - SHIVAY EDIBLES…" -> code 106115, name SHIVAY EDIBLES…; "GAIL - ANAND" (no code) -> code and name GAIL - ANAND
+function partyCodeOf(p){ const first = String(p||"").split(/\r?\n/)[0].trim(); const m = first.match(/^([A-Za-z]*\d[A-Za-z0-9]*)\s*-/); return m ? m[1] : (first.toUpperCase() || "UNKNOWN"); }
+function partyNameOf(p){ const first = String(p||"").split(/\r?\n/)[0].trim(); return first.replace(/^[A-Za-z]*\d[A-Za-z0-9]*\s*-\s*/,"").trim() || first; }
+const showCode = c => String(c||"").startsWith("NOCODE:") ? "—" : String(c||"").replace(/^(std|calc|spec):/,"");
+function dimsFor(party, code){
+  const o = M.overrides[party] && M.overrides[party][code];
+  const p = M.products[code] || CALCD[code] || {};
+  return o ? {l:o.l,w:o.w,h:o.h,custom:true} : {l:p.l,w:p.w,h:p.h,custom:false};
+}
+
+/* ---------- standard gross weight list ---------- */
+function parseStd(aoa){
+  const r = aoa.findIndex(row => row && row.some(c => /STANDARD\s+GROSS/i.test(String(c??""))));
+  if(r < 0) return null;
+  const H = aoa[r].map(c => String(c??""));
+  const g = H.findIndex(c => /STANDARD\s+GROSS/i.test(c));
+  let n = H.findIndex(c => /NETT|NET\s*QTY/i.test(c)); if(n < 0) n = g-1;
+  let date = "";
+  for(let i=0;i<r;i++) for(const c of aoa[i]||[]){ const m = String(c??"").match(/DATE\s*[-:.]?\s*(.+)/i); if(m && !date) date = m[1].trim(); }
+  const rows = [], seen = new Set();
+  for(let i=r+1;i<aoa.length;i++){
+    const row = aoa[i]||[]; const name = String(row[0]??"").replace(/\s+/g," ").trim(); const gross = Number(row[g]);
+    if(!name || !(gross>0) || seen.has(name)) continue;
+    seen.add(name); rows.push({name, net:Number(row[n])||0, gross});
+  }
+  if(!rows.length) return null;
+  const sorted = rows.map(x=>x.gross).sort((a,b)=>a-b);
+  const grams = sorted[sorted.length>>1] > 100;   // the QC sheet is in grams
+  return { date, items: rows.map(x => ({ name:x.name, net:x.net, kg: Math.round((grams ? x.gross/1000 : x.gross)*100000)/100000 })) };
+}
+// Names in the QC list and in the DO differ, so match on oil, pack size and container, then brand words.
+function feat(name){
+  const s = String(name).toUpperCase().replace(/\./g," ").replace(/\s+/g," ");
+  const oil = /\bMSEO\b/.test(s)?"MSEO" : /\bKGMO\b/.test(s)?"KGMO" : /\bMEO\b/.test(s)?"MEO" : /\bSOYA/.test(s)?"SOYA" : /PALM/.test(s)?"PALM"
+    : /\bCOT/.test(s)?"COTTON" : /GROUNDNUT/.test(s)?"GROUNDNUT" : /SUNFLOWER/.test(s)?"SUNFLOWER" : /MUSTARD/.test(s)?"MUSTARD" : "";
+  const U = {KG:"KG",LTR:"L",LT:"L",L:"L",ML:"ML",GM:"G",G:"G"};
+  let pack = "", m = s.match(/(\d+)\s*X\s*(\d+(?:\.\d+)?)\s*(KG|LTR|LT|ML|GM|L|G)\b/);
+  if(m) pack = `${+m[1]}X${+m[2]}${U[m[3]]}`;
+  else if((m = s.match(/(\d+(?:\.\d+)?)\s*(KG|LTR|LT|ML|GM|L|G)\b/))) pack = `${+m[1]}${U[m[2]]}`;
+  const cont = (s.match(/(TIN|JAR|BOTTLE|POUCH)/)||[])[1] || "";
+  const words = new Set(s.replace(/[^A-Z0-9 ]/g," ").split(" ").filter(Boolean));
+  return {oil, pack, cont, words};
+}
+const BRAND = ["GOKUL","PRIME","GOLD","ROZANA","PLUS","VIVAAN","ECOPACK","ROUND","SQ","NEW","PRINTED","LD","FILTERED"];
+const SPECIAL = ["OLD","ARMY","ICDS","PDS","TENDER","HP","ISI","POSHAN","EACH"];
+function bestStd(desc){
+  const a = feat(desc); if(!a.oil || !a.pack) return null;
+  let best = null, bs = -Infinity;
+  for(const s of M.std){
+    const b = feat(s.name);
+    if(b.oil!==a.oil || b.pack!==a.pack || b.cont!==a.cont) continue;
+    let sc = 10;
+    BRAND.forEach(w => { if(a.words.has(w) && b.words.has(w)) sc += 2; });
+    SPECIAL.forEach(w => { if(b.words.has(w) && !a.words.has(w)) sc -= 5; });
+    if(sc > bs){ bs = sc; best = s; }
+  }
+  return best;
+}
+function applyStd(p){
+  if(p.stdLocked){ if(p.src==="std"){ const s = M.std.find(x=>x.name===p.std); if(s) p.kg = s.kg; } return; }
+  const b = bestStd(p.desc);
+  if(b){ p.std = b.name; p.kg = b.kg; p.src = "std"; p.stdAuto = true; }
+  else if(p.src==="std"){ p.std = null; p.kg = p.doKg; p.src = "do"; p.stdAuto = false; }
+}
+function loadStd(res, fileName){
+  // keep items you added yourself, unless QC has now added the same name
+  const names = new Set(res.items.map(x=>x.name));
+  const mine = M.std.filter(x => x.custom && !names.has(x.name));
+  M.std = res.items.concat(mine); M.stdDate = res.date; M.stdFile = fileName || "";
+  Object.values(M.products).forEach(applyStd);
+  saveM(); render();
+  const matched = Object.values(M.products).filter(p=>p.src==="std").length;
+  toast(`Standard weights loaded: ${res.items.length} items` + (Object.keys(M.products).length ? ` · ${matched} of ${Object.keys(M.products).length} products matched` : ""));
+}
+
+/* ---------- carton specification (sizes) ---------- */
+const DIM_RE = /(\d{2,4})\s*[xX×*]\s*(\d{2,4})\s*[xX×*]\s*(\d{2,4})/;
+function parseSpec(aoa){
+  const items = []; let section = "General", title = "";
+  for(const row of aoa){
+    if(!row) continue;
+    const cells = row.map(c => String(c ?? "").replace(/\s+/g," ").trim());
+    const di = cells.findIndex(c => DIM_RE.test(c));
+    if(di < 0){
+      const t = cells.filter(Boolean);
+      if(!title && t.some(x => /SPECIFICATION/i.test(x))) title = t.join(" ");
+      if(t.length && t.length <= 2 && !/^SR/i.test(t[0]) && !/SPECIFICATION|PLANT/i.test(t.join(" "))) section = t.join(" ");
+      continue;
+    }
+    const m = cells[di].match(DIM_RE), name = cells[1] || cells[0];
+    if(!name || /^\d+$/.test(name)) continue;
+    items.push({ name, ply: cells[2] || "", l:+m[1], w:+m[2], h:+m[3], tol: (cells[di].match(/\(([^)]*)\)/)||[])[1] || "", status: cells[di+1] || "", section });
+  }
+  return items.length >= 3 ? { title, items } : null;
+}
+function specFeat(s){
+  const t = (s.name + " " + s.section).toUpperCase().replace(/LITRE|LTR/g,"L");
+  const n = s.name.toUpperCase().replace(/LITRE|LTR/g,"L").replace(/\s+/g,"");
+  const cont = /TIN/.test(n) ? "TIN" : /JAR/.test(n) ? "JAR" : /POUCH/.test(n) ? "POUCH" : /BOTTLE/.test(n) ? "BOTTLE" : "";
+  let pack = "", m = n.match(/(\d+)X(\d+(?:\.\d+)?)(ML|KG|L)/);
+  if(m) pack = `${+m[1]}X${+m[2]}${m[3]}`; else if((m = n.match(/(\d+(?:\.\d+)?)(ML|KG|L)/))) pack = `${+m[1]}${m[2]}`;
+  const shape = /SQUARE/.test(t) ? "SQ" : /HEXA/.test(t) ? "HEXA" : /ROUND/.test(t) ? "ROUND" : "";
+  return { cont, pack, shape, army:/ARMY/.test(t), tender:/TENDER|PDS|\bHP\b/.test(t), bf22:/22\s*BF/.test(t), na:/N\/?A/i.test(s.status) };
+}
+const swapPack = p => { const m = p.match(/^(\d+)X(\d+(?:\.\d+)?)(\w+)$/); return m ? `${m[2]}X${m[1]}${m[3]}` : p; };
+// Pick the carton spec row for a product: same container and pack (count × size), then shape (square/round),
+// then army / tender / general; rows marked N/A are not used.
+function bestSpec(desc){
+  const a = feat(desc); if(!a.cont) return null;
+  const aShape = a.words.has("ROUND") ? "ROUND" : (a.words.has("SQ") || a.words.has("SQUARE")) ? "SQ" : a.words.has("HEXA") ? "HEXA" : "";
+  const aArmy = a.words.has("ARMY"), aTender = ["TENDER","PDS","HP","ICDS"].some(w => a.words.has(w));
+  let best = null, bs = -Infinity, swapped = false;
+  for(const s of M.spec){
+    const b = specFeat(s); if(b.na || b.cont !== a.cont) continue;
+    let sc, sw = false;
+    if(a.cont === "TIN") sc = 10;
+    else if(b.pack === a.pack) sc = 10;
+    else if(swapPack(b.pack) === a.pack){ sc = 6; sw = true; }
+    else continue;
+    if(aShape && b.shape) sc += aShape === b.shape ? 3 : -4;
+    if(!aShape && b.shape === "HEXA") sc -= 3;
+    if(b.army !== aArmy) sc -= 6;
+    if(b.tender !== aTender) sc -= 3;
+    if(b.bf22) sc -= 1;
+    if(/OK/i.test(s.status)) sc += 1;
+    if(sc > bs){ bs = sc; best = s; swapped = sw; }
+  }
+  return best ? { s: best, swapped } : null;
+}
+function specLabel(s){ return `${s.name}${s.section && s.section!=="General" ? ` [${s.section}]` : ""}`; }
+function applySpec(p){
+  if(p.dimLocked || p.dimSrc === "manual") return;
+  const r = bestSpec(p.desc);
+  if(r){ p.l = r.s.l; p.w = r.s.w; p.h = r.s.h; p.dimSrc = "spec"; p.dimSpec = specLabel(r.s); p.dimAuto = true; p.dimNote = r.swapped ? `spec says "${r.s.name}" – taken as the same pack` : ""; }
+  else if(p.dimSrc === "spec"){ [p.l,p.w,p.h] = defaultDims(p.desc); p.dimSrc = "est"; p.dimSpec = ""; p.dimNote = ""; }
+}
+function loadSpec(res, fileName){
+  M.spec = res.items; M.specTitle = res.title; M.specFile = fileName || "";
+  Object.values(M.products).forEach(applySpec);
+  for(const k in CALCD) delete CALCD[k];
+  packCache.clear(); saveM(); render();
+  const all = Object.values(M.products), got = all.filter(p=>p.dimSrc==="spec").length;
+  toast(`Carton sizes loaded: ${res.items.length} rows` + (all.length ? ` · ${got} of ${all.length} products sized from it` : ""));
+}
+// where a size comes from, in words (for the 3D view and tables)
+function sizeSource(party, code){
+  const o = M.overrides[party] && M.overrides[party][code];
+  if(o) return "party-specific size typed by you";
+  const p = M.products[code];
+  if(!p) { const c = CALCD[code]; return c && c.src ? c.src : "estimate (not in carton specification)"; }
+  if(p.dimSrc === "spec") return `carton specification${M.specFile?` (${M.specFile})`:""} → "${p.dimSpec}"${p.dimNote?` – ${p.dimNote}`:""}`;
+  if(p.dimSrc === "manual") return "typed by you in Products & weights";
+  return "estimate – not found in carton specification";
+}
+
+/* ---------- parsing the DO sheet ---------- */
+let orders = [];
+let planMode = "separate";
+let selected = new Set();
+let altPick = {};   // planKey -> index of chosen alternative
+let openDet = new Set(); // orders whose line list is expanded
+let booked = {};         // planKey|truckIndex -> {no, allowed} for the vehicle the transporter sends
+document.addEventListener("toggle", e => { const d = e.target.dataset && e.target.dataset.det; if(d!==undefined){ e.target.open ? openDet.add(d) : openDet.delete(d); } }, true);
+
+// Set the gross weight of one unit for a material from the order table.
+// Not in the standard list -> it is added to the standard list (marked "added by you").
+// Linked to an item you added earlier -> that item is updated. Linked to a QC item -> kept as your own override.
+function setUnitKg(code, kg){
+  const p = M.products[code]; if(!p || !(kg>0)) return;
+  kg = Math.round(kg*100000)/100000;
+  const cur = M.std.find(x=>x.name===p.std);
+  if(p.src==="std" && cur && cur.custom){ cur.kg = kg; Object.values(M.products).forEach(q=>{ if(q.std===cur.name) q.kg = kg; }); }
+  else if(p.src==="do"){
+    const name = p.desc.replace(/\s+/g," ").trim();
+    let e = M.std.find(x=>x.name===name);
+    if(e && !e.custom){ p.kg = e.kg; } else { if(!e){ e = {name, net:0, kg, custom:true}; M.std.push(e); } else e.kg = kg; }
+    p.std = name; p.kg = e.kg; p.src = "std";
+  }
+  else { p.kg = kg; p.src = "manual"; p.std = null; }
+  p.stdAuto = false; p.stdLocked = true;
+  saveM(); render(); toast("Weight saved");
+}
+
+function parseAOA(aoa){
+  let hi = aoa.findIndex(r => r && r.some(c => String(c??"").trim().toUpperCase()==="QTY"));
+  if(hi < 0) throw new Error("Could not find the header row (no 'QTY' column).");
+  const H = aoa[hi].map(c => String(c??"").trim().toLowerCase().replace(/\s+/g," "));
+  const col = (...names) => { for(const n of names){ const i = H.findIndex(h => h===n || h.startsWith(n)); if(i>=0) return i; } return -1; };
+  // works for both DO layouts: "Bill To Party / Delivery At / Material / Gross WT." and "BILLING / DELY. AT / (no material) / GROSS WEIGHT"
+  const C = { sr:col("sr"), date:col("date"), bill:col("bill to","billing","bill"), ship:col("shift to","ship to"), at:col("delivery at","dely","delivery"),
+    kind:col("depot"), code:col("material"), desc:col("commodity"), sto:col("sto"), qty:col("qty"), gross:col("gross"), rate:col("rate") };
+  if((C.code<0 && C.desc<0) || C.qty<0 || C.gross<0) throw new Error("Missing Commodity / QTY / Gross weight columns.");
+  const out = []; let cur = null;
+  for(let r = hi+1; r < aoa.length; r++){
+    const row = aoa[r] || []; const v = i => i>=0 ? row[i] : undefined;
+    const sr = String(v(C.sr)??"").trim();
+    if(/total/i.test(sr)){ if(cur && !/grand/i.test(sr)) cur.declaredMT = Number(v(C.gross))||0; if(/grand/i.test(sr)) cur = null; continue; }
+    if(sr){
+      let dt = v(C.date);
+      if(dt instanceof Date) dt = dt.toLocaleDateString("en-IN");
+      else if(typeof dt === "number" && window.XLSX){ const p = XLSX.SSF.parse_date_code(dt); dt = p ? `${p.d}/${p.m}/${p.y}` : dt; }
+      cur = { id:sr, date:String(dt??""), billRaw:String(v(C.bill)??""), party:partyCodeOf(v(C.bill)), partyName:partyNameOf(v(C.bill)),
+              shipTo:String(v(C.ship)??"").trim(), at:String(v(C.at)??"").trim().toUpperCase(), kind:String(v(C.kind)??"").trim(),
+              sto:String(v(C.sto)??"").trim(), lines:[], declaredMT:null, ...contactOf(v(C.bill)) };
+      out.push(cur);
+    }
+    const desc = String(v(C.desc)??"").replace(/ /g," ").trim();
+    // no material code column -> use the commodity name as the product key
+    const code = String(v(C.code)??"").trim() || (desc ? "NOCODE:" + desc.replace(/\s+/g," ").toUpperCase() : "");
+    const qty = Number(v(C.qty));
+    // rate only when the DO gives a number; text such as "mic" or an empty cell stays blank
+    const rv = v(C.rate), rate = (rv !== null && rv !== undefined && String(rv).trim() !== "" && isFinite(Number(rv))) ? Number(rv) : "";
+    if(cur && code && qty > 0){
+      cur.lines.push({ code, desc, qty, salesMT:Number(v(C.gross))||0, rate, sto:String(v(C.sto)??cur.sto).trim() });
+    }
+  }
+  return out.filter(o => o.lines.length);
+}
+
+function learnProducts(list){
+  let added = 0;
+  for(const o of list) for(const ln of o.lines){
+    if(!M.products[ln.code]){
+      const [l,w,h] = defaultDims(ln.desc);
+      const doKg = Math.round(ln.salesMT*1000/ln.qty*100000)/100000;
+      const p = M.products[ln.code] = { desc:ln.desc, type:typeOf(ln.desc), kg:doKg, doKg, l, w, h, dimSrc:"est", src:"do", std:null, stdAuto:false, stdLocked:false };
+      if(M.std.length) applyStd(p);
+      if(M.spec.length) applySpec(p);
+      added++;
+    }
+  }
+  if(added) saveM();
+  return added;
+}
+
+function loadOrders(list){
+  const added = learnProducts(list);
+  orders = list; selected = new Set(list.map(o=>o.id)); altPick = {};
+  render();
+  toast(`${list.length} order(s) loaded` + (added ? ` · ${added} new product(s) learned` : ""));
+}
+
+/* ---------- weight check ---------- */
+let lineVer = new Set();   // "orderId|material" lines you have checked and marked verified
+// Person and mobile for the delivery order footer, taken from the DO's Bill To text. Blank when the DO does not give them.
+function contactOf(raw){
+  const s = String(raw||"");
+  const lines = s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  // mobile: after CONTACT NO / MOB / MOBILE / PH / TEL, else any 10-digit Indian mobile number (not part of the GST no.)
+  let mob = (s.match(/(?:CONTACT\s*(?:NO|NUMBER)?|MOB(?:ILE)?|PH(?:ONE)?|TEL)\s*[.:#-]*\s*(?:NO\.?)?\s*[:.-]*\s*((?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5})/i)||[])[1];
+  if(!mob){ const m = s.replace(/GST[^\n]*/gi,"").match(/(?:^|[^\d])((?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5})(?!\d)/); mob = m ? m[1] : ""; }
+  // person: a line starting Mr / Mrs / Ms / Shri / Smt, or after "Kind Attn" / "Contact person" / "Name"
+  let person = lines.slice().reverse().find(x => /^(MR|MRS|MS|SHRI|SMT)\b\.?/i.test(x)) || "";
+  if(!person){ const m = s.match(/(?:KIND\s*ATTN|CONTACT\s*PERSON|PERSON|NAME)\s*[:.-]+\s*([^\n,]+)/i); person = m ? m[1] : ""; }
+  return { contactName: person.replace(/[,\s]+$/,"").trim(), contactMob: mob.replace(/\s+/g," ").trim() };
+}
+function verifyLine(o, ln){
+  const p = M.products[ln.code];
+  const ourMT = p ? ln.qty*p.kg/1000 : ln.salesMT;
+  const diff = ourMT ? (ln.salesMT-ourMT)/ourMT*100 : 0;
+  let status = "ok";
+  if(!p || p.src==="do") status = "nostd"; else if(Math.abs(diff) > M.set.tol) status = "mismatch";
+  const verified = lineVer.has(o.id+"|"+ln.code);
+  return { ourMT, diff, status: verified ? "verified" : status, raw: status, verified };
+}
+function orderCheck(o){
+  const rows = o.lines.map(ln => ({ln, ...verifyLine(o, ln)}));
+  const ourMT = rows.reduce((s,r)=>s+r.ourMT,0), salesMT = rows.reduce((s,r)=>s+r.ln.salesMT,0);
+  const mism = rows.filter(r=>r.status==="mismatch");
+  const nostd = rows.filter(r=>r.status==="nostd");
+  const totalOff = o.declaredMT!=null && Math.abs(o.declaredMT - salesMT) > 0.001;
+  return { rows, ourMT, salesMT, mism, nostd, totalOff };
+}
+function salesMessage(o){
+  const c = orderCheck(o);
+  let t = `Hi, gross weight check for ${o.id} (${o.partyName}, ${o.at}):\n`;
+  c.mism.forEach(r => {
+    const p = M.products[r.ln.code];
+    const ref = p.src==="std" ? `standard gross weight "${p.std}" = ${p.kg} kg/unit` : `our weight ${p.kg} kg/unit`;
+    t += `• ${r.ln.desc}${showCode(r.ln.code)!=="—" ? ` (${r.ln.code})` : ""}, qty ${r.ln.qty}: DO says ${f3(r.ln.salesMT)} MT (${f3(r.ln.salesMT*1000/r.ln.qty)} kg/unit), ${ref} → ${f3(r.ourMT)} MT.\n`;
+  });
+  if(c.totalOff) t += `• DO total row says ${f3(o.declaredMT)} MT but lines add up to ${f3(c.salesMT)} MT.\n`;
+  t += `Total as per DO ${f3(c.salesMT)} MT vs our calculation ${f3(c.ourMT)} MT. Please confirm the correct weight before we book the vehicle.`;
+  return t;
+}
+
+/* ---------- space estimate ---------- */
+// load height limit of a truck: its own height if set (Trucks tab / own combination / truck card), else the general setting
+const tH = t => (t && +t.hFt > 0) ? +t.hFt : M.set.heightFt;
+function spaceFor(truck, items){
+  const A = truck.len*truck.wid*0.092903, eff = M.set.eff;
+  let tinArea=0, tinH=0, other=0;
+  for(const it of items){
+    const d = dimsFor(it.party, it.code);
+    if(it.type==="tin"){ tinArea += it.qty*d.l*d.w/1e6; tinH = Math.max(tinH, d.h/1000); }
+    else other += it.qty*d.l*d.w*d.h/1e9;
+  }
+  const tinLayers = tinArea/(A*eff);
+  const hM = tinLayers*tinH + other/(A*eff);
+  const hFt = hM/0.3048;
+  const lim = tH(truck);
+  const st = hFt <= lim ? "ok" : hFt <= lim + M.set.extraFt ? "high" : "over";
+  return { hFt, tinLayers, st, volM3: tinArea*tinH + other };
+}
+
+/* ---------- truck selection ---------- */
+function combos(W, needVol){
+  const T = M.trucks.filter(t=>t.on && t.pay>0).map(t=>({...t, cap:t.pay+M.set.overload}));
+  if(!T.length || W<=0) return [];
+  const maxCap = Math.max(...T.map(t=>t.cap));
+  const kmin = Math.max(1, Math.ceil(W/maxCap - 1e-9));
+  const res = [];
+  for(let k=kmin; k<=kmin+2; k++){
+    const rec = (start, picked) => {
+      if(picked.length===k){
+        const pay = picked.reduce((s,t)=>s+t.pay,0), cap = picked.reduce((s,t)=>s+t.cap,0);
+        const vol = picked.reduce((s,t)=>s+t.len*t.wid*0.092903*M.set.eff*(tH(t)+M.set.extraFt)*0.3048,0);
+        if(cap >= W-1e-9 && vol >= needVol) res.push({trucks:picked.slice(), k, pay, cap, over:Math.max(0,W-pay), spare:Math.max(0,pay-W)});
+        return;
+      }
+      for(let i=start;i<T.length;i++){ picked.push(T[i]); rec(i, picked); picked.pop(); }
+    };
+    rec(0, []);
+  }
+  res.sort((a,b)=> a.k-b.k || a.over-b.over || a.spare-b.spare);
+  return res.slice(0,40);
+}
+
+function addTo(L, it, q){ if(q<=0) return; const ex = L.rows.find(r=>r.key===it.key); if(ex) ex.qty+=q; else L.rows.push({...it, qty:q}); L.w += q*it.kg/1000; }
+function takeFrom(L, it, q){ const ex = L.rows.find(r=>r.key===it.key); ex.qty -= q; L.w -= q*it.kg/1000; }
+// Swap bulky cartons out of the highest truck and dense tins back, so no truck is stacked too high.
+function balanceHeight(loads){
+  // compare heights as a share of each truck's own height limit (trucks may have different limits)
+  const lim = 1;
+  const hOf = L => spaceFor(L.truck, L.rows).hFt / tH(L.truck);
+  for(let g=0; g<600; g++){
+    const hs = loads.map(hOf);
+    let j=0, r=0; hs.forEach((h,i)=>{ if(h>hs[j]) j=i; if(h<hs[r]) r=i; });
+    if(j===r || hs[j] <= lim || hs[j]-hs[r] < 0.0125) break;
+    const A = loads[j], B = loads[r];
+    const c = A.rows.filter(x=>x.type!=="tin" && x.qty>0).sort((a,b)=>b.qty-a.qty)[0]; if(!c) break;
+    let n = Math.max(1, Math.round(c.qty*0.08));
+    const room = B.truck.cap - B.w;
+    let need = n*c.kg/1000 - room, tin = null, tn = 0;
+    if(need > 0){
+      tin = B.rows.filter(x=>x.type==="tin" && x.qty>0).sort((a,b)=>b.qty-a.qty)[0];
+      if(tin){ tn = Math.min(tin.qty, Math.ceil(need*1000/tin.kg)); }
+      else { n = Math.floor(room*1000/c.kg); if(n<=0) break; }
+    }
+    if(A.w - n*c.kg/1000 + (tin? tn*tin.kg/1000 : 0) > A.truck.cap + 1e-6) break;
+    takeFrom(A,c,n); addTo(B,c,n); if(tin && tn){ takeFrom(B,tin,tn); addTo(A,tin,tn); }
+    if(B.w > B.truck.cap + 1e-6 || Math.max(hOf(A),hOf(B)) >= hs[j] - 1e-6){
+      if(tin && tn){ takeFrom(A,tin,tn); addTo(B,tin,tn); } takeFrom(B,c,n); addTo(A,c,n); break;
+    }
+  }
+}
+
+function allocate(items, trucks, W){
+  const sumPay = trucks.reduce((s,t)=>s+t.pay,0), sumCap = trucks.reduce((s,t)=>s+t.cap,0);
+  const useCap = W > sumPay;
+  const target = trucks.map(t => W*(useCap ? t.cap/sumCap : t.pay/sumPay));
+  const loads = trucks.map(t => ({truck:t, rows:[], w:0}));
+  const put = (j, it, q) => { if(q<=0) return; const ex = loads[j].rows.find(r=>r.key===it.key); if(ex) ex.qty+=q; else loads[j].rows.push({...it, qty:q}); loads[j].w += q*it.kg/1000; };
+  const order = (a,b) => (a.type==="tin"?0:1)-(b.type==="tin"?0:1) || b.mt-a.mt;
+  const big = items.filter(i=>i.mt>=1 && trucks.length>1).sort(order);
+  const small = items.filter(i=>!(i.mt>=1 && trucks.length>1)).sort(order);
+  for(const it of big){
+    let rem = it.qty;
+    trucks.forEach((t,j) => { const q = j===trucks.length-1 ? rem : Math.min(rem, Math.round(it.qty*target[j]/W)); put(j,it,q); rem -= q; });
+  }
+  for(const it of small){
+    let j=0, best=-Infinity; loads.forEach((L,i)=>{ const room = target[i]-L.w; if(room>best){best=room;j=i;} });
+    put(j,it,it.qty);
+  }
+  // push units out of any truck that is over its limit
+  for(let guard=0; guard<200; guard++){
+    const j = loads.findIndex(L => L.w > L.truck.cap + 1e-6); if(j<0) break;
+    let r=-1, room=0; loads.forEach((L,i)=>{ const rm=L.truck.cap-L.w; if(i!==j && rm>room){room=rm;r=i;} });
+    if(r<0) break;
+    const row = loads[j].rows.filter(x=>x.qty>0).sort((a,b)=>(a.type==="tin")-(b.type==="tin") || b.qty*b.kg-a.qty*a.kg)[0];
+    if(!row) break;
+    const need = Math.ceil((loads[j].w-loads[j].truck.cap)*1000/row.kg);
+    const n = Math.min(row.qty, need, Math.floor(room*1000/row.kg));
+    if(n<=0) break;
+    row.qty -= n; loads[j].w -= n*row.kg/1000; put(r, row, n);
+  }
+  if(loads.length > 1) balanceHeight(loads);
+  loads.forEach(L => { L.rows = L.rows.filter(r=>r.qty>0).sort(order); L.space = spaceFor(L.truck, L.rows); });
+  return loads;
+}
+
+function buildPlan(list){
+  const items = [];
+  for(const o of list) for(const ln of o.lines){
+    const p = M.products[ln.code] || {kg: ln.salesMT*1000/ln.qty, type:typeOf(ln.desc)};
+    items.push({key:o.id+"|"+ln.code, do:o.id, party:o.party, code:ln.code, desc:ln.desc, type:p.type, kg:p.kg, qty:ln.qty, mt:ln.qty*p.kg/1000, rate:ln.rate, sto:ln.sto||o.sto});
+  }
+  const W = items.reduce((s,i)=>s+i.mt,0);
+  const needVol = spaceFor({len:1,wid:1/0.092903}, items).volM3; // raw volume
+  // try each weight-feasible combination, then rank by: fewest trucks, fits height, least overload, least spare
+  const rank = {ok:0, high:1, over:2};
+  const alts = combos(W, needVol).map(a => {
+    const loads = allocate(items, a.trucks, W);
+    a.loads = loads; a.hst = Math.max(...loads.map(L=>rank[L.space.st]));
+    return a;
+  }).sort((a,b)=> a.k-b.k || a.hst-b.hst || a.over-b.over || a.spare-b.spare).slice(0,5);
+  return { list, items, W, alts };
+}
+
+/* ---------- rendering: plan tab ---------- */
+function render(){ renderPlan(); renderCalc(); renderProducts(); renderTrucks(); renderSettings(); }
+
+/* ---------- quick calculator (for phone calls; does not touch the plan) ---------- */
+const CALCD = {};               // sizes for items picked from the standard list that have no product yet
+let calcRows = [{name:"", qty:""}];
+let calcVeh = { given:"", gLen:"", gWid:"", gPay:"", alt:0 };
+let calcPlans = [];             // one plan per delivery location; shown in 3D as plan index -1, -2, …
+let calcAlt = {};               // chosen option per location group
+const planAt = pi => pi < 0 ? calcPlans[-pi-1] : lastPlans[pi];
+const calcCtx = loc => "calc|" + loc;   // context key for suggestions / own combination per location
+function calcDims(name){
+  const r = M.spec.length ? bestSpec(name) : null;
+  if(r) return {l:r.s.l, w:r.s.w, h:r.s.h, src:`carton specification${M.specFile?` (${M.specFile})`:""} → "${specLabel(r.s)}"`};
+  const [l,w,h] = defaultDims(name); return {l, w, h, src:"estimate – not found in carton specification"};
+}
+// Carton packs from the carton specification, for fast entry: size from the spec,
+// kg = the most common standard gross weight in the QC list for the same pack (editable).
+const CARTON_PREFIX = "Carton: ";
+function specPacks(){ return M.spec.filter(s => !specFeat(s).na); }
+function specKg(s){
+  const b = specFeat(s), cands = [];
+  for(const x of M.std){
+    const a = feat(x.name); if(a.cont !== b.cont) continue;
+    // Army / Tender / old / ISI packs only count for the matching special carton
+    const isArmy = a.words.has("ARMY"), isTender = ["TENDER","PDS","HP","ICDS"].some(w=>a.words.has(w));
+    if(isArmy !== b.army || isTender !== b.tender) continue;
+    if(["OLD","ISI","POSHAN"].some(w=>a.words.has(w))) continue;
+    const ok = b.cont === "TIN" ? /^15(KG|L)$/.test(a.pack) : (a.pack === b.pack || a.pack === swapPack(b.pack));
+    if(ok) cands.push(x);
+  }
+  if(!cands.length) return null;
+  const cnt = {}; cands.forEach(x => { const k = x.kg.toFixed(3); cnt[k] = (cnt[k]||0) + 1; });
+  const kg = +Object.entries(cnt).sort((p,q) => q[1]-p[1] || +q[0] - +p[0])[0][0];
+  const ex = cands.find(x => Math.abs(x.kg-kg) < 0.0005);
+  return { kg, from: ex ? ex.name : "", n: cands.length, min: Math.min(...cands.map(x=>x.kg)), max: Math.max(...cands.map(x=>x.kg)) };
+}
+function calcItem(row){
+  const n = String(row.name||"").replace(/\s+/g," ").trim().toUpperCase(); if(!n) return null;
+  let it = null;
+  if(n.startsWith(CARTON_PREFIX.toUpperCase())){
+    const nm = n.slice(CARTON_PREFIX.length).replace(/\s*·.*$/,"").trim();
+    const s = specPacks().find(x => specLabel(x).toUpperCase() === nm);
+    if(s){ const code = "spec:"+specLabel(s), sk = specKg(s);
+      CALCD[code] = {l:s.l, w:s.w, h:s.h, src:`carton specification${M.specFile?` (${M.specFile})`:""} → "${specLabel(s)}"`};
+      it = {code, desc: specLabel(s), type: specFeat(s).cont==="TIN" ? "tin" : "other", kg: sk ? sk.kg : 0, kgFrom: sk, dims:`${s.l}×${s.w}×${s.h}`}; }
+    if(row.kg > 0 && it) it = {...it, kg:+row.kg, kgFrom:null};
+    return it;
+  }
+  for(const [code,p] of Object.entries(M.products)) if(p.desc.replace(/\s+/g," ").trim().toUpperCase()===n){ it = {code, desc:p.desc, kg:p.kg, type:p.type}; break; }
+  if(!it){ const s = M.std.find(x=>x.name.toUpperCase()===n);
+    if(s){ const code = "std:"+s.name; if(!CALCD[code]) CALCD[code] = calcDims(s.name); it = {code, desc:s.name, kg:s.kg, type:typeOf(s.name)}; } }
+  if(row.kg > 0){ if(!it){ const code = "calc:"+n; if(!CALCD[code]) CALCD[code] = calcDims(n); it = {code, desc:row.name, type:typeOf(n)}; } it = {...it, kg:+row.kg}; }
+  return it;
+}
+function calcItems(){
+  return calcRows.map((r,i) => { const it = calcItem(r), q = Math.floor(+r.qty||0); if(!it || !(q>0) || !(it.kg>0)) return null;
+    return {key:"CALC|"+it.code+"|"+i, do:r.src||"CALC", party:"CALC", code:it.code, desc:it.desc, type:it.type, kg:it.kg, qty:q, mt:q*it.kg/1000, rate:"", sto:"",
+            loc: String(r.loc||"").replace(/\s+/g," ").trim().toUpperCase()}; }).filter(Boolean);
+}
+function renderCalc(){
+  const el = $("#tab-calc"); if(!el) return;
+  const packs = specPacks();
+  const names = [...packs.map(s => CARTON_PREFIX + specLabel(s)),
+    ...[...new Set([...Object.values(M.products).map(p=>p.desc.replace(/\s+/g," ").trim()), ...M.std.map(s=>s.name)])].sort()];
+  const locs = [...new Set([...orders.map(o=>o.at), ...Object.keys(M.rates), ...calcRows.map(r=>String(r.loc||"").trim().toUpperCase())].filter(Boolean))].sort();
+  let h = `<datalist id="calcList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  <datalist id="locList">${locs.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  <div class="card"><h2>Quick calculator</h2>
+    <p class="muted small">For calls: click a carton below (or type an item), enter cases / tins and the delivery location. Each location gets its own trucks (leave location blank to put everything together). Nothing here changes your dispatch plan.</p>
+    ${packs.length ? `<div class="small" style="margin:6px 0 10px"><b>Quick add by carton</b> <span class="muted">(size from carton specification, kg = most common QC gross weight for that pack – change kg if needed)</span>
+      <div class="row" style="gap:6px;margin-top:6px">${packs.map(s => { const sk = specKg(s);
+        return `<button class="btn sec tiny" data-cqa="${esc(specLabel(s))}" title="${esc(specLabel(s))} · ${s.l}×${s.w}×${s.h} mm${sk?` · ${sk.kg} kg (QC: ${esc(sk.from)})`:" · kg not in QC list"}">${esc(specLabel(s).replace(/\[ALL 22 BF[^\]]*\]/i,"[22 BF]"))}${sk?` · ${sk.kg} kg`:""}</button>`; }).join("")}</div></div>`
+      : `<p class="small"><span class="pill warn">Carton specification not loaded</span> load it in Settings &amp; backup (Standing files) to get one-click carton buttons here. <button class="btn sec tiny" data-goto="settings">Open Settings</button></p>`}
+    <div class="tw"><table><tr><th>Item</th><th>Location</th><th class="r">Cases / tins</th><th class="r">kg / unit</th><th class="r">MT</th><th>Type</th><th></th></tr>`;
+  let tq = 0, tw = 0;
+  calcRows.forEach((r,i) => {
+    const it = calcItem(r), q = +r.qty||0, mt = it && it.kg ? q*it.kg/1000 : 0; tq += q; tw += mt;
+    h += `<tr><td><input list="calcList" style="width:100%;min-width:260px" data-cr="${i}|name" value="${esc(r.name)}" placeholder="Start typing… e.g. SOYA 15KG TIN">${r.src?`<div class="muted small">from ${esc(r.src)}</div>`:""}</td>
+      <td><input list="locList" style="width:110px" data-cr="${i}|loc" value="${esc(r.loc||"")}" placeholder="e.g. DELHI"></td>
+      <td class="r"><input class="n" type="number" min="0" step="1" data-cr="${i}|qty" value="${esc(r.qty)}"></td>
+      <td class="r"><input class="n" type="number" step="0.001" data-cr="${i}|kg" value="${r.kg ? esc(r.kg) : (it && it.kg ? +it.kg.toFixed(5) : "")}" placeholder="kg" title="${it && it.kgFrom ? `Most common QC gross weight for this pack: ${esc(it.kgFrom.from)} (QC range ${it.kgFrom.min}–${it.kgFrom.max} kg)` : "Filled from your products / standard list; type to override"}"></td>
+      <td class="r">${mt ? f3(mt) : "–"}</td>
+      <td>${it ? (it.type==="tin" ? '<span class="pill tin">Tin</span>' : "Other") + (it.dims ? `<div class="muted small">${it.dims} mm</div>` : "") : (r.name ? '<span class="pill warn">not found – type kg</span>' : "")}
+        ${it && it.dims && !(it.kg > 0) ? '<span class="pill warn">type kg</span>' : ""}</td>
+      <td><button class="btn sec tiny" data-crdel="${i}">✕</button></td></tr>`;
+  });
+  h += `<tr><td><b>Total</b></td><td></td><td class="r"><b>${tq}</b></td><td></td><td class="r"><b>${f3(tw)}</b></td><td colspan="2"></td></tr></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sec" id="calcAdd">+ Add item</button><button class="btn sec" id="calcClear">Clear all</button>
+      ${orders.length ? `<button class="btn sec" id="calcFromDo">Copy items from loaded DO(s)</button>` : ""}</div>
+    <div class="row small" style="margin-top:12px">Vehicle
+      <select data-cv="given"><option value="">Best option (automatic)</option>
+        ${M.trucks.map((t,i)=>`<option value="t:${i}" ${calcVeh.given==="t:"+i?"selected":""}>${esc(t.name)} · ${t.pay} MT</option>`).join("")}
+        <option value="custom" ${calcVeh.given==="custom"?"selected":""}>Other size…</option>
+        <option value="combo" ${calcVeh.given==="combo"?"selected":""}>My own truck combination…</option></select>
+      ${calcVeh.given==="custom" ? `L ft <input class="n2" type="number" data-cv="gLen" value="${esc(calcVeh.gLen)}"> W ft <input class="n2" type="number" step="0.1" data-cv="gWid" value="${esc(calcVeh.gWid)}"> Payload MT <input class="n2" type="number" data-cv="gPay" value="${esc(calcVeh.gPay)}">` : ""}
+    </div></div>`;
+  const allItems = calcItems(); calcPlans = [];
+  // one truck plan per delivery location (blank location = one group)
+  const groupsByLoc = new Map(); allItems.forEach(x => { if(!groupsByLoc.has(x.loc)) groupsByLoc.set(x.loc, []); groupsByLoc.get(x.loc).push(x); });
+  if(groupsByLoc.size > 1) h += `<div class="small" style="margin:0 0 8px"><b>${groupsByLoc.size} locations</b> – planned separately: ${[...groupsByLoc].map(([l,xs])=>`${esc(l||"(no location)")} ${f3(xs.reduce((s,x)=>s+x.mt,0))} MT`).join(" · ")}</div>`;
+  for(const [loc, items] of groupsByLoc){
+    const ctx = calcCtx(loc), gi = calcPlans.length;
+    const W = items.reduce((s,x)=>s+x.mt,0);
+    let loads = null, head = "";
+    const fixed = calcVeh.given && calcVeh.given!=="combo" ? givenTruck(calcVeh, {truck:{len:-1,wid:-1,pay:-1}}) : null;
+    const P = buildPlanFromItems(items, W);
+    const sug = suggestHTML(P.alts, W, ctx);
+    if(calcVeh.given==="combo"){
+      if(!myCombo[ctx]) myCombo[ctx] = comboFromTrucks(P.alts[0] && P.alts[0].trucks);
+      const tr = comboTrucks(ctx);
+      head = sug + comboHTML(ctx, W);
+      if(tr.length) loads = allocate(items, tr, W);
+    } else if(fixed){
+      const n = Math.max(1, Math.ceil(W/fixed.cap - 1e-9));
+      loads = allocate(items, Array.from({length:n}, () => fixed), W);
+      head = sug + `<p>${n===1 ? `Fits by weight in <b>1 × ${esc(fixed.name)}</b>` : `Needs <b>${n} × ${esc(fixed.name)}</b> by weight`} · total ${f3(W)} MT</p>`;
+    } else {
+      if(!P.alts.length) head = `<p class="pill bad">No truck combination fits. Check the truck list.</p>`;
+      else { const ai = Math.min(calcAlt[ctx]||0, P.alts.length-1); loads = P.alts[ai].loads;
+        head = sug + `<div class="small muted">All options (fewest trucks first):</div>` + P.alts.map((a,i)=>`<div class="alt ${i===ai?"on":""}" data-calt="${esc(ctx)}|${i}"><input type="radio" ${i===ai?"checked":""}> <b>${a.k} truck${a.k>1?"s":""}</b>: ${esc(summarizeTrucks(a.trucks))}
+          <span class="muted small">· payload ${a.pay} MT ${a.over>0?`<span class="pill warn">uses ${f2(a.over)} MT overload</span>`:`· ${f2(a.spare)} MT spare`}</span>${i===0?' <span class="pill ok">Best</span>':""}</div>`).join(""); }
+    }
+    const title = `${loc ? `${esc(loc)} · ` : ""}${f3(W)} MT · ${items.reduce((s,x)=>s+x.qty,0)} units`;
+    if(loads){
+      calcPlans.push({key: loc ? `Quick calculator – ${loc}` : "Quick calculator", dest: loc ? [loc] : [], loads, W, orders:[]});
+      h += `<div class="card"><h2>Result · ${title}</h2>${head}<div class="grid" style="margin-top:10px">`;
+      loads.forEach((L,i) => {
+        const pk = packCached(L), sp = L.truck.pay - L.w, top = pk.maxTop/304.8;
+        const cls = L.w > L.truck.cap+1e-6 ? "b" : L.w > L.truck.pay+1e-6 ? "w" : "";
+        h += `<div class="card"><div class="row" style="justify-content:space-between"><b>Truck ${i+1}: ${esc(L.truck.name)}</b>
+            ${pk.unplaced ? `<span class="pill bad">${pk.unplaced} units do not fit</span>` : top <= tH(L.truck) ? `<span class="pill ok">top ${f2(top)} ft</span>` : `<span class="pill warn">top ${f2(top)} ft</span>`}</div>
+          <div class="bar"><i class="${cls}" style="width:${Math.min(100, L.w/L.truck.pay*100)}%"></i></div>
+          <div class="small">${f3(L.w)} MT of ${L.truck.pay} MT (${f2(L.w/L.truck.pay*100)}%) · ${sp>=0 ? `spare <b>${f3(sp)} MT</b> ≈ ${Math.floor(sp*1000/15.95)} tins of 15 kg` : `<span class="pill warn">${f3(-sp)} MT overload</span>`}</div>
+          <div class="small">Average stack ${f2(pk.avgH/304.8)} ft · floor used ${f2(pk.usedLen/304.8)} of ${L.truck.len} ft</div>
+          <div class="tw"><table class="small">${L.rows.map(r=>`<tr><td>${esc(r.desc)}</td><td class="r">${r.qty}</td><td class="r">${f3(r.qty*r.kg/1000)}</td></tr>`).join("")}</table></div>
+          <button class="btn tiny" data-view="${-(gi+1)}|${i}" style="margin-top:6px">3D stacking view</button></div>`;
+      });
+      h += `</div></div>`;
+    } else h += `<div class="card"><h2>Result · ${title}</h2>${head}</div>`;
+  }
+  el.innerHTML = h;
+}
+// Two quick suggestions above the options: everything in ONE truck (smallest that really fits),
+// and the LOWEST trucks (fewest vehicles, then the smallest sizes; overload allowed). ctx = "calc" or the plan key.
+function suggestHTML(alts, W, ctx){
+  if(!alts.length) return "";
+  const T = M.trucks.filter(t=>t.on && t.pay>0).map(t=>({...t, cap:t.pay+M.set.overload})).sort((a,b)=>a.pay-b.pay);
+  const pick = i => `data-sug="${esc(ctx)}|${i}"`;
+  const fitsReally = a => a.loads.every(L => !packCached(L).unplaced);
+  let one = "";
+  const ones = alts.map((a,i)=>({a,i})).filter(x=>x.a.k===1).sort((x,y)=>x.a.pay-y.a.pay);
+  const o = ones.find(x => fitsReally(x.a));
+  if(o){
+    const L = o.a.loads[0], top = packCached(L).maxTop/304.8;
+    one = `<div class="alt" ${pick(o.i)}><span class="pill ok">All in one truck</span> <b>1 × ${esc(L.truck.name)}</b>
+      <span class="muted small">· ${f3(W)} of ${L.truck.pay} MT${W>L.truck.pay?` (uses ${f3(W-L.truck.pay)} MT overload)`:` · ${f3(L.truck.pay-W)} MT spare`} · top ${f2(top)} ft</span></div>`;
+  } else {
+    const big = T[T.length-1];
+    if(big){
+      const left = W - big.cap;
+      const small = left > 0 ? T.find(t => t.cap >= left) : null;
+      one = `<div class="small" style="margin:4px 0"><span class="pill bad">Not possible in one truck</span> ` +
+        (left > 0 ? `the biggest (${esc(big.name)}) takes up to ${f3(big.cap)} MT incl. overload; ${f3(left)} MT is left${small?` → add 1 × ${esc(small.name)}`:` → at least ${Math.ceil(W/big.cap - 1e-9)} trucks needed (see Lowest trucks)`}.`
+                  : `it is within ${esc(big.name)}'s weight but does not fit within ${tH(big)+M.set.extraFt} ft height.`) + `</div>`;
+    }
+  }
+  const kmin = Math.min(...alts.map(a=>a.k));
+  const low = alts.map((a,i)=>({a,i})).filter(x => x.a.k===kmin && x.a.hst < 2).sort((x,y)=>x.a.pay-y.a.pay)[0];
+  let lowH = "";
+  if(low && !(o && low.i===o.i)){
+    lowH = `<div class="alt" ${pick(low.i)}><span class="pill ok">Lowest trucks</span> <b>${esc(summarizeTrucks(low.a.trucks))}</b>
+      <span class="muted small">· ${low.a.k} vehicle${low.a.k>1?"s":""}, smallest sizes · payload ${low.a.pay} MT${low.a.over>0?` (uses ${f2(low.a.over)} MT overload)`:` · ${f2(low.a.spare)} MT spare`}</span></div>`;
+  }
+  return `<div style="margin:6px 0 8px"><div class="small muted">Suggestions (click to use):</div>${one}${lowH}</div>`;
+}
+/* ---------- your own truck combination ---------- */
+// rows: {type:"t:<index>" | "custom", count, len, wid, pay, hFt} – len/wid/pay/hFt left blank take the truck type's values
+const myCombo = {}, comboOn = {}, comboOpen = {};
+function comboBase(r){
+  const t = r.type && r.type.startsWith("t:") ? M.trucks[+r.type.slice(2)] : null;
+  const len = +r.len || (t && t.len) || 0, wid = +r.wid || (t && t.wid) || 0, pay = +r.pay || (t && t.pay) || 0;
+  if(!(len>0 && wid>0 && pay>0)) return null;
+  const hFt = +r.hFt || (t && +t.hFt) || 0;
+  const changed = !t || len!==t.len || wid!==t.wid || pay!==t.pay;
+  return { name: changed ? `${len} ft · ${pay} MT` : t.name, len, wid, pay, hFt: hFt || undefined, verified: !!(t && t.verified && !changed), cap: pay + M.set.overload };
+}
+function comboTrucks(ctx){
+  const out = [];
+  for(const r of myCombo[ctx] || []){ const b = comboBase(r); if(!b) continue; for(let k=0; k<Math.max(0, Math.floor(+r.count||0)); k++) out.push({...b}); }
+  return out;
+}
+function comboFromTrucks(trucks){
+  const rows = [];
+  for(const t of trucks || []){ const i = M.trucks.findIndex(x=>x.name===t.name); const type = i>=0 ? "t:"+i : "custom";
+    const ex = rows.find(r=>r.type===type && (type!=="custom" || (+r.len===t.len && +r.pay===t.pay)));
+    if(ex) ex.count++; else rows.push({type, count:1, len: type==="custom"?t.len:"", wid: type==="custom"?t.wid:"", pay: type==="custom"?t.pay:"", hFt:""}); }
+  if(!rows.length){ const i = M.trucks.findIndex(t=>t.on); rows.push({type: i>=0 ? "t:"+i : "custom", count:1, len:"", wid:"", pay:"", hFt:""}); }
+  return rows;
+}
+function comboHTML(ctx, W){
+  const rows = myCombo[ctx] || [], c = esc(ctx);
+  const opts = sel => M.trucks.map((t,i)=>`<option value="t:${i}" ${sel==="t:"+i?"selected":""}>${esc(t.name)} · ${t.pay} MT</option>`).join("") + `<option value="custom" ${sel==="custom"?"selected":""}>Other size…</option>`;
+  let h = `<div class="card" style="background:var(--bg);margin:8px 0"><b class="small">Your own truck combination</b>
+    <span class="muted small">– pick a truck type and change payload, size or height per row (e.g. 22 ft @ 16 MT and 22 ft @ 12 MT, or 3 × 25 MT)</span>
+    <div class="tw"><table class="small"><tr><th>Truck type</th><th class="r">No. of trucks</th><th class="r">Length ft</th><th class="r">Width ft</th><th class="r">Payload MT</th><th class="r">Max height ft</th><th></th></tr>`;
+  rows.forEach((r,i) => {
+    const t = r.type.startsWith("t:") ? M.trucks[+r.type.slice(2)] : null;
+    const inp = (f, ph, step) => `<input class="n2" type="number" step="${step}" data-cb="${c}|${i}|${f}" value="${esc(r[f]??"")}" placeholder="${ph}">`;
+    h += `<tr><td><select data-cb="${c}|${i}|type">${opts(r.type)}</select></td>
+      <td class="r">${inp("count","1","1")}</td>
+      <td class="r">${inp("len", t?t.len:"ft", "0.5")}</td><td class="r">${inp("wid", t?t.wid:"ft", "0.1")}</td>
+      <td class="r">${inp("pay", t?t.pay:"MT", "0.5")}</td><td class="r">${inp("hFt", tH(t), "0.25")}</td>
+      <td><button class="btn sec tiny" data-cbdel="${c}|${i}">✕</button></td></tr>`;
+  });
+  const tr = comboTrucks(ctx), pay = tr.reduce((s,t)=>s+t.pay,0), cap = tr.reduce((s,t)=>s+t.cap,0);
+  const status = !tr.length ? "" : cap + 1e-9 < W ? `<span class="pill bad">short by ${f3(W-cap)} MT – add a truck or raise payload</span>`
+    : pay >= W ? `<span class="pill ok">${f3(pay-W)} MT spare</span>` : `<span class="pill warn">uses ${f3(W-pay)} MT overload</span>`;
+  h += `</table></div><div class="row small" style="margin-top:6px"><button class="btn sec tiny" data-cbadd="${c}">+ Add truck row</button>
+    ${tr.length ? `<span>${tr.length} truck${tr.length>1?"s":""} · payload ${f2(pay)} MT (${f2(cap)} with overload) for ${f3(W)} MT</span> ${status}` : ""}
+    ${tr.length ? (ctx.startsWith("calc") ? "" : comboOn[ctx] ? `<button class="btn sec tiny" data-cboff="${c}">Back to suggested option</button>` : `<button class="btn tiny" data-cbuse="${c}">Use my combination</button>`) : ""}</div>
+    <div class="muted small" style="margin-top:4px">Blank boxes take the truck type's values (grey). Payload / size you change here apply only to this combination.</div></div>`;
+  return h;
+}
+function buildPlanFromItems(items, W){
+  const needVol = spaceFor({len:1, wid:1/0.092903}, items).volM3, rank = {ok:0, high:1, over:2};
+  const alts = combos(W, needVol).map(a => { a.loads = allocate(items, a.trucks, W); a.hst = Math.max(...a.loads.map(L=>rank[L.space.st])); return a; })
+    .sort((a,b)=> a.k-b.k || a.hst-b.hst || a.over-b.over || a.spare-b.spare).slice(0,5);
+  return {alts};
+}
+
+function renderPlan(){
+  const el = $("#tab-plan");
+  let h = `<div class="card noprint">
+      <div class="drop" data-drop="do"><b>Drop DO file(s) here</b> or click to choose – Excel or a photo / screenshot of the DO<br>
+        <span class="muted small">Excel (.xlsx / .xls) loads straight away. A DO image (.jpg / .png, or press Ctrl+V to paste a screenshot) is read and shown for checking first. You can pick several files at once.</span></div>
+      <div class="small" style="margin-top:8px">Standing files:
+        ${M.std.length ? `<span class="pill ok">Standard weights</span> ${esc(M.stdFile||"")}` : `<span class="pill warn">Standard weights not loaded</span>`}
+        ${M.spec.length ? `<span class="pill ok">Carton sizes</span> ${esc(M.specFile||"")}` : `<span class="pill warn">Carton sizes not loaded</span>`}
+        ${M.doTpl ? `<span class="pill ok">DO format</span> ${esc(M.doTpl.name)}` : `<span class="pill warn">DO format: built-in</span>`}
+        <button class="btn sec tiny" data-goto="settings">Change in Settings</button></div>
+    </div>`;
+  h += imgReviewHTML();
+  if(!orders.length){ el.innerHTML = h + (imgReview ? "" : `<p class="muted">No DO loaded yet.</p>`); bindDrop(); return; }
+
+  // orders + weight check
+  h += `<div class="card"><h2>Orders and weight check</h2>
+    <p class="muted small">Each DO line is compared with the matched item in the standard gross weight list (tolerance ±${M.set.tol}%). Check or change the matches in the Products &amp; weights tab. Sizes are in mm; a size changed here is remembered for that party only.</p>`;
+  for(const o of orders){
+    const c = orderCheck(o);
+    const issues = c.mism.length + (c.totalOff?1:0);
+    const badge = (issues ? `<span class="pill bad">Ask sales · ${issues} issue(s)</span>` : `<span class="pill ok">Weight OK</span>`)
+      + (c.nostd.length ? ` <span class="pill warn" title="These items are not matched to the standard list, so the DO weight is used">${c.nostd.length} not in standard list</span>` : "");
+    h += `<div class="card" style="background:var(--bg)">
+      <div class="row" style="justify-content:space-between">
+        <label class="row" style="gap:6px"><input type="checkbox" data-sel="${esc(o.id)}" ${selected.has(o.id)?"checked":""}> <b>${esc(o.id)}</b> · ${esc(o.partyName)} <span class="muted">(${esc(o.party)})</span> → ${esc(o.at)} · ${esc(o.kind)} · STO ${esc(o.sto)} · ${esc(o.date)}</label>
+        <span class="row">${badge} ${issues?`<button class="btn tiny" data-msg="${esc(o.id)}">Copy message for sales</button>`:""}</span>
+      </div>
+      <div class="stats"><div class="stat"><span class="muted small">Std MT (used for trucks)</span><b style="color:var(--accent)">${f3(c.ourMT)} MT</b></div>
+        <div class="stat"><span class="muted small">As per DO</span><b>${f3(c.salesMT)} MT</b></div>
+        <div class="stat"><span class="muted small">Difference</span><b>${(c.salesMT-c.ourMT>=0?"+":"")}${f3(c.salesMT-c.ourMT)} MT</b></div>
+        <div class="stat"><span class="muted small">Lines verified</span><b>${c.rows.filter(r=>r.status==="ok"||r.verified).length} / ${o.lines.length}</b></div>
+        <div class="stat"><span class="muted small">Qty</span><b>${o.lines.reduce((s,l)=>s+l.qty,0)}</b></div></div>
+      <details data-det="${esc(o.id)}" ${openDet.has(o.id)?"open":""}><summary class="small">Show ${o.lines.length} lines</summary><div class="tw"><table>
+        <tr><th>Material</th><th>Commodity / standard item</th><th>Type</th><th class="r">Qty</th><th class="r">DO kg/unit</th><th class="r">Std kg/unit</th><th class="r">DO MT</th><th class="r">Std MT</th><th class="r">Diff</th><th>Status</th><th>Verified</th><th>Size L×W×H mm</th></tr>`;
+    for(const r of c.rows){
+      const p = M.products[r.ln.code] || {}; const d = dimsFor(o.party, r.ln.code);
+      const st = r.status==="verified" ? `<span class="pill ok">Verified ✓</span>` : r.status==="ok" ? `<span class="pill ok">OK</span>` : r.status==="mismatch" ? `<span class="pill bad">Mismatch</span>` : `<span class="pill warn" title="No matching item in the standard list. Type the gross weight of one unit in Std kg/unit to add it to the list.">Not in std list – enter kg</span>`;
+      const stdE = M.std.find(x=>x.name===p.std);
+      const stdLine = p.src==="std" ? `<div class="muted small">Std: ${esc(p.std)} ${stdE&&stdE.custom?'<span class="pill ok">added by you</span>':""} ${p.stdAuto?'<span class="pill warn" title="Matched automatically by oil, pack and container. Confirm or change it in Products & weights.">auto-matched</span>':""}</div>`
+        : p.src==="manual" ? `<div class="muted small">Weight typed by you</div>` : "";
+      const k = `${esc(r.ln.code)}|${r.ln.qty}`;
+      h += `<tr><td>${esc(showCode(r.ln.code))}</td><td>${esc(r.ln.desc)}${stdLine}</td><td>${p.type==="tin"?'<span class="pill tin">Tin</span>':'Other'}</td>
+        <td class="r">${r.ln.qty}</td><td class="r">${f3(r.ln.salesMT*1000/r.ln.qty)}</td>
+        <td class="r"><input class="n" type="number" step="0.001" data-stdkg="${k}" value="${r.raw==="nostd"?"":+p.kg.toFixed(5)}" placeholder="kg / unit" title="Gross weight of ONE unit (tin / case) in kg"></td>
+        <td class="r">${f3(r.ln.salesMT)}</td>
+        <td class="r"><input class="n" type="number" step="0.001" data-stdmt="${k}" value="${r.raw==="nostd"?"":+r.ourMT.toFixed(3)}" placeholder="MT" title="Total gross weight of this line in MT"></td>
+        <td class="r">${r.raw!=="nostd"&&Math.abs(r.diff)>0.001?f2(r.diff)+"%":"–"}</td><td>${st}</td>
+        <td><input type="checkbox" data-lv="${esc(o.id)}|${esc(r.ln.code)}" ${r.verified?"checked":""} title="Tick after you have checked / corrected this line"></td>
+        <td style="white-space:nowrap">${["l","w","h"].map(k=>`<input class="n2" type="number" step="5" data-ov="${esc(o.party)}|${esc(r.ln.code)}|${k}" value="${d[k]}">`).join("×")}
+          ${d.custom?` <span class="pill warn" title="Custom size for this party">party size</span> <button class="btn sec tiny" data-ovreset="${esc(o.party)}|${esc(r.ln.code)}">reset</button>`:""}</td></tr>`;
+    }
+    h += `</table></div></details></div>`;
+  }
+  h += `</div>`;
+
+  // planning
+  h += `<div class="card"><h2>2. Vehicle plan</h2>
+    <div class="row noprint" style="margin-bottom:10px">
+      <label><input type="radio" name="pm" value="separate" ${planMode==="separate"?"checked":""}> Each ticked DO in its own trucks</label>
+      <label><input type="radio" name="pm" value="shared" ${planMode==="shared"?"checked":""}> Ticked DOs share trucks</label>
+      <button class="btn sec" id="print">Print plan</button>
+      <button class="btn" id="exportDO">Export delivery orders (commercial format)</button>
+      <button class="btn sec" id="export">Export loading list</button>
+    </div>`;
+  const unver = M.trucks.map((t,i)=>({t,i})).filter(x=>x.t.on && !x.t.verified);
+  if(unver.length){
+    h += `<div class="card noprint" style="border-color:var(--warn)"><h3>Verify truck capacities first</h3>
+      <p class="muted small">Suggestions below use these payloads. Check each one (allowed load as per RC / transporter), correct it if needed, then tick Verified. Overload allowance: ${M.set.overload} MT (Settings).</p>
+      <div class="tw"><table><tr><th>Truck</th><th class="r">Body length ft</th><th class="r">Body width ft</th><th class="r">Payload MT</th><th class="r">Max height ft</th><th>Verified</th></tr>`;
+    unver.forEach(({t,i}) => h += `<tr><td>${esc(t.name)}</td>
+      <td class="r"><input class="n" type="number" step="0.5" data-t="${i}|len" value="${t.len}"></td>
+      <td class="r"><input class="n" type="number" step="0.1" data-t="${i}|wid" value="${t.wid}"></td>
+      <td class="r"><input class="n" type="number" step="0.5" data-t="${i}|pay" value="${t.pay}"></td>
+      <td class="r"><input class="n" type="number" step="0.25" data-t="${i}|hFt" value="${t.hFt||""}" placeholder="${M.set.heightFt}"></td>
+      <td><input type="checkbox" data-t="${i}|verified"></td></tr>`);
+    h += `</table></div></div>`;
+  }
+  const chosen = orders.filter(o=>selected.has(o.id));
+  if(!chosen.length) h += `<p class="muted">Tick at least one order above.</p>`;
+  const groups = planMode==="shared" ? (chosen.length?[chosen]:[]) : chosen.map(o=>[o]);
+  lastPlans = [];
+  for(const g of groups){
+    const P = buildPlan(g); const key = g.map(o=>o.id).join("+");
+    const dest = [...new Set(g.map(o=>o.at))];
+    h += `<div class="card" style="background:var(--bg)"><h3>${esc(key)} → ${esc(dest.join(", "))} · ${f3(P.W)} MT</h3>`;
+    if(!P.alts.length){ h += `<p class="pill bad">No truck combination fits. Check the truck list and payloads in the Trucks tab.</p></div>`; continue; }
+    const ai = Math.min(altPick[key]||0, P.alts.length-1); const A = P.alts[ai];
+    h += `<div class="noprint">${suggestHTML(P.alts, P.W, key)}<span class="muted small">All options (fewest trucks first, then least overload, then least empty capacity):</span>`;
+    P.alts.forEach((a,i)=>{
+      const names = summarizeTrucks(a.trucks);
+      const on = i===ai && !comboOn[key];
+      h += `<div class="alt ${on?"on":""}" data-alt="${esc(key)}|${i}"><input type="radio" ${on?"checked":""}> <b>${a.k} truck${a.k>1?"s":""}</b>: ${esc(names)}
+        <span class="muted small">· payload ${a.pay} MT ${a.over>0?`<span class="pill warn">uses ${f2(a.over)} MT overload</span>`:`· ${f2(a.spare)} MT spare`}</span>${i===0?' <span class="pill ok">Suggested</span>':""}</div>`;
+    });
+    // your own truck combination (e.g. 3 × 25 MT, or 22 ft @ 16 MT + 22 ft @ 12 MT)
+    if(!myCombo[key]) myCombo[key] = comboFromTrucks(A.trucks);
+    const ownTrucks = comboTrucks(key), useOwn = comboOn[key] && ownTrucks.length;
+    h += `<div style="margin-top:8px"><button class="btn sec tiny" data-cbopen="${esc(key)}">${comboOpen[key] ? "Hide" : "Build"} my own truck combination</button>
+      ${useOwn ? ` <span class="pill ok">Using your combination: ${esc(summarizeTrucks(ownTrucks))}</span>` : ""}</div>`;
+    if(comboOpen[key]) h += comboHTML(key, P.W);
+    h += `</div>`;
+    const loads = useOwn ? allocate(P.items, ownTrucks, P.W) : A.loads;
+    let hChanged = false;
+    loads.forEach(L => { const bk = booked[key+"|"+loads.indexOf(L)] || {};
+      if(+bk.hFt > 0 && tH(L.truck) !== +bk.hFt){ L.truck = {...L.truck, hFt:+bk.hFt}; hChanged = true; } });
+    // a truck's own height changed: move bulky cartons to trucks with room, then recheck every truck
+    if(hChanged){ if(loads.length > 1) balanceHeight(loads); loads.forEach(L => { L.rows = L.rows.filter(r=>r.qty>0); L.space = spaceFor(L.truck, L.rows); }); }
+    lastPlans.push({key, dest, loads, W:P.W, orders:g});
+    const rateRows = dest.map(d => `${esc(d)}: <input class="n" type="number" data-rate="${esc(d)}" value="${M.rates[d]??""}" placeholder="₹/MT">`).join(" ");
+    const freight = g.reduce((s,o)=> s + (M.rates[o.at]||0)*orderCheck(o).ourMT, 0);
+    h += `<div class="row small" style="margin:8px 0">Freight rate per MT ${rateRows} ${freight?` → <b>Estimated freight ${inr(freight)}</b>`:""}</div>`;
+    h += `<div class="grid">`;
+    loads.forEach((L,i)=>{
+      const pct = L.w/L.truck.pay*100; const over = L.w - L.truck.pay;
+      const cls = L.w > L.truck.cap+1e-6 ? "b" : over > 1e-6 ? "w" : "";
+      const sp = L.space;
+      const spPill = sp.st==="ok" ? `<span class="pill ok">~${f2(sp.hFt)} ft high</span>` : sp.st==="high" ? `<span class="pill warn">~${f2(sp.hFt)} ft – slightly above ${tH(L.truck)} ft</span>` : `<span class="pill bad">~${f2(sp.hFt)} ft – too high</span>`;
+      const bk = booked[key+"|"+i] || {};
+      const allowed = Number(bk.allowed)||0;
+      const gt = givenTruck(bk, L);
+      const bkPill = allowed ? (L.w <= allowed+1e-6 ? `<span class="pill ok">within allowed ${allowed} MT</span>` : `<span class="pill bad">${f3(L.w-allowed)} MT over allowed ${allowed} MT</span>`) : "";
+      h += `<div class="card"><div class="row" style="justify-content:space-between"><b>Truck ${i+1}: ${esc(L.truck.name)}${gt?` → given ${esc(gt.name)}`:""}</b>${spPill}</div>
+        <div class="small">Marketing DO no. on delivery order: <b>${esc(doNumberFor(lastPlans[lastPlans.length-1], i))}</b></div>
+        ${L.truck.verified?"":`<span class="pill warn">truck capacity not verified</span>`}
+        <div class="bar"><i class="${cls}" style="width:${Math.min(100,pct)}%"></i></div>
+        <div class="small">${f3(L.w)} MT of ${L.truck.pay} MT payload (${f2(pct)}%) ${over>1e-6?`<span class="pill warn">+${f3(over)} MT overload</span>`:""}
+          · tin layers ≈ ${f2(sp.tinLayers)}</div>
+        <div class="row small" style="margin:8px 0">Booked vehicle no. <input style="width:120px" data-bk="${esc(key)}|${i}|no" value="${esc(bk.no||"")}" placeholder="e.g. GJ12AB1234">
+          Allowed load MT <input class="n" type="number" step="0.1" data-bk="${esc(key)}|${i}|allowed" value="${bk.allowed??""}" placeholder="as per RC"> ${bkPill}</div>
+        <div class="row small noprint" style="margin:0 0 8px">Vehicle given by transporter
+          <select data-bk="${esc(key)}|${i}|given">
+            <option value="">Same as planned (${esc(L.truck.name)})</option>
+            ${M.trucks.map((t,ti) => (t.on || bk.given==="t:"+ti) ? `<option value="t:${ti}" ${bk.given==="t:"+ti?"selected":""}>${esc(t.name)} · ${t.pay} MT</option>` : "").join("")}
+            <option value="custom" ${bk.given==="custom"?"selected":""}>Other size…</option>
+          </select>
+          ${bk.given==="custom" ? `L ft <input class="n2" type="number" step="0.5" data-bk="${esc(key)}|${i}|gLen" value="${esc(bk.gLen||"")}">
+            W ft <input class="n2" type="number" step="0.1" data-bk="${esc(key)}|${i}|gWid" value="${esc(bk.gWid||"")}">
+            Payload MT <input class="n2" type="number" step="0.5" data-bk="${esc(key)}|${i}|gPay" value="${esc(bk.gPay||"")}">` : ""}
+          ${bk.given ? `Max height ft <input class="n2" type="number" step="0.25" data-bk="${esc(key)}|${i}|gHt" value="${esc(bk.gHt||"")}" placeholder="${tH(givenTruck({...bk, gHt:""}, {truck:{len:-1,wid:-1,pay:-1}}))}">` : ""}
+        </div>
+        <div class="row small noprint" style="margin:0 0 8px">Max load height for this truck
+          <input class="n2" type="number" step="0.25" data-bk="${esc(key)}|${i}|hFt" value="${esc(bk.hFt||"")}" placeholder="${tH(L.truck)}"> ft
+          <span class="muted">(blank = ${tH(L.truck)} ft from the truck list)</span></div>
+        ${gt ? compareHTML(key, i, L, loads, gt, bk) : ""}
+        <details class="noprint" data-det="bk:${esc(key)}|${i}" ${openDet.has(`bk:${key}|${i}`)?"open":""} style="margin-bottom:8px"><summary class="small"><b>Delivery order details</b> (for commercial team) ${bk.transporter&&bk.driver&&bk.lr?'<span class="pill ok">filled</span>':'<span class="pill warn">to fill</span>'}</summary>
+          <div class="tw"><table class="small">${[
+            ["transporter","Transport name"],["driver","Driver name"],["driverMob","Driver mobile"],["lic","Lic # / RTO"],["lr","L/R #"],
+            ["logDo","Logistics DO no."],["shipment","Shipment no."],["person","Person at depot/party", g[0].contactName],["personMob","Their mobile", g[0].contactMob]
+          ].map(([f,lbl,def]) => `<tr><td>${lbl}</td><td><input style="width:100%;min-width:140px" data-bk="${esc(key)}|${i}|${f}" value="${esc(bk[f]??def??"")}"></td></tr>`).join("")}</table></div>
+        </details>
+        <div class="noprint" style="margin-bottom:6px">${gt ? `<button class="btn tiny" data-view="${lastPlans.length-1}|${i}|given">3D – given ${esc(gt.name)}</button> <button class="btn sec tiny" data-view="${lastPlans.length-1}|${i}|planned">3D – planned ${esc(L.truck.name)}</button>`
+          : `<button class="btn tiny" data-view="${lastPlans.length-1}|${i}">3D stacking view</button>`}</div>
+        <div class="tw"><table><tr>${groups[0].length>1||planMode==="shared"?"<th>DO</th>":""}<th>Commodity</th><th class="r">Qty</th><th class="r">MT</th></tr>`;
+      let tinHdr=false, othHdr=false;
+      for(const r of L.rows){
+        if(r.type==="tin" && !tinHdr){ h += `<tr><td colspan="4" class="small"><span class="pill tin">Bottom: tins</span></td></tr>`; tinHdr=true; }
+        if(r.type!=="tin" && !othHdr){ h += `<tr><td colspan="4" class="small"><span class="pill ok">On top: cartons / jars / bottles</span></td></tr>`; othHdr=true; }
+        h += `<tr>${groups[0].length>1||planMode==="shared"?`<td>${esc(r.do)}</td>`:""}<td>${esc(r.desc)}</td><td class="r">${r.qty}</td><td class="r">${f3(r.qty*r.kg/1000)}</td></tr>`;
+      }
+      h += `</table></div></div>`;
+    });
+    h += `</div></div>`;
+  }
+  h += `</div>`;
+  el.innerHTML = h;
+  bindDrop();
+}
+let lastPlans = [];
+function summarizeTrucks(ts){ const m = {}; ts.forEach(t=>m[t.name]=(m[t.name]||0)+1); return Object.entries(m).map(([n,c])=>`${c} × ${n}`).join(" + "); }
+
+// Upload boxes: any box takes one or many files at once; each file is recognised by its content
+// (QC standard weights, carton specification, or DO). Set up once for every box on every tab.
+function bindDrop(){}
+(function setupDrops(){
+  const f = document.getElementById("file");
+  f.onchange = () => { if(f.files.length) readFiles(f.files); f.value = ""; };
+  const box = e => e.target.closest && e.target.closest("[data-drop]");
+  document.addEventListener("click", e => { if(box(e)) f.click(); });
+  document.addEventListener("dragover", e => { const d = box(e); if(d){ e.preventDefault(); d.classList.add("hover"); } });
+  document.addEventListener("dragleave", e => { const d = box(e); if(d) d.classList.remove("hover"); });
+  document.addEventListener("drop", e => { const d = box(e); if(d){ e.preventDefault(); d.classList.remove("hover"); if(e.dataTransfer.files.length) readFiles(e.dataTransfer.files); } });
+})();
+function classifyWorkbook(buf){
+  const wb = XLSX.read(buf, {type:"array", cellDates:true});
+  let all = [], std = null, spec = null, tpl = false;
+  for(const n of wb.SheetNames){
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:null, raw:true});
+    // your delivery order format: has MRKTNG D0 and a COMMODITY header (and is not a DO sheet)
+    const txt = aoa.slice(0,60).map(r => (r||[]).join(" ")).join(" ");
+    if(/MA?RKE?TI?NG\s*D/i.test(txt) && /COMMODITY/i.test(txt) && /TRUCK\s*#/i.test(txt)){ tpl = true; break; }
+    const s = parseStd(aoa); if(s && !std){ std = s; continue; }
+    if(!all.length && !spec){ let sp = null; try{ parseAOA(aoa); }catch(_){ sp = parseSpec(aoa); } if(sp){ spec = sp; continue; } }
+    try{ all = all.concat(parseAOA(aoa)); }catch(e){}
+  }
+  return {all, std, spec, tpl};
+}
+const abToB64 = buf => { const b = new Uint8Array(buf); let s = ""; for(let i=0; i<b.length; i+=0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i+0x8000)); return btoa(s); };
+const b64ToAb = s => { const bin = atob(s), b = new Uint8Array(bin.length); for(let i=0; i<bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; };
+async function readFiles(fileList){
+  const files = [...fileList], msgs = [], errs = [];
+  const isImg = f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp|gif|heic)$/i.test(f.name);
+  if(!window.XLSX && files.some(f => !isImg(f))){ alert("The Excel reader did not load. Check the internet connection and reload the page."); return; }
+  let found = [];
+  for(const file of files){
+    // photo / screenshot of a DO: read it with OCR and show it for checking before it is added
+    if(/^image\//.test(file.type) || /\.(png|jpe?g|webp|bmp|gif|heic)$/i.test(file.name)){ readDoImage(file); msgs.push(`${file.name}: DO image – check the table`); continue; }
+    try{
+      const buf = await file.arrayBuffer();
+      const {all, std, spec, tpl} = classifyWorkbook(buf);
+      if(tpl){
+        if(!/\.xlsx$/i.test(file.name)) throw new Error("save the delivery order format as .xlsx (Excel Workbook) and upload again");
+        M.doTpl = { name: file.name, b64: abToB64(buf), at: new Date().toLocaleDateString("en-IN") }; saveM(); render();
+        msgs.push(`${file.name}: delivery order format`); if(files.length === 1) toast("Delivery order format saved – exports now use this file"); continue; }
+      if(std){ loadStd(std, file.name); msgs.push(`${file.name}: standard weights`); continue; }
+      if(spec && !all.length){ loadSpec(spec, file.name); msgs.push(`${file.name}: carton sizes`); continue; }
+      if(!all.length) throw new Error("no orders, standard weights or carton sizes found");
+      found = found.concat(all); msgs.push(`${file.name}: ${all.length} DO${all.length>1?"s":""}`);
+    }catch(e){ errs.push(`${file.name}: ${e.message}`); }
+  }
+  // DOs from all files together replace the DOs on screen (a DO number in two files: the later file wins)
+  if(found.length){ const byId = new Map(); found.forEach(o => byId.set(o.id, o)); loadOrders([...byId.values()]); }
+  if(errs.length) alert("Could not read:\n• " + errs.join("\n• "));
+  if(files.length > 1 && msgs.length) toast(msgs.join(" · "));
+}
+const readFile = file => readFiles([file]);
+
+/* ---------- DO from an image (photo / screenshot) ---------- */
+// OCR runs inside this browser (Tesseract); the image is not sent anywhere. The result is shown in an editable
+// review table, and only "Add these DOs" puts it into the plan, exactly like a DO loaded from Excel.
+let imgReview = null;   // {name, src, status:"reading"|"ready"|"error", progress, text, orders:[…], error}
+let ocrP = null;
+function loadOCR(){
+  if(ocrP) return ocrP;
+  ocrP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    s.onload = res; s.onerror = () => { ocrP = null; rej(new Error("Could not load the image reader. Check the internet connection.")); }; document.head.appendChild(s); });
+  return ocrP;
+}
+// enlarge + grey + boost contrast: OCR reads small table text much better
+function prepImage(src){
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => {
+    const sc = Math.min(3, Math.max(1, 2200 / im.width)), c = document.createElement("canvas");
+    c.width = Math.round(im.width*sc); c.height = Math.round(im.height*sc);
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for(let i=0; i<p.length; i+=4){ let g = 0.299*p[i] + 0.587*p[i+1] + 0.114*p[i+2]; g = g > 165 ? 255 : g < 90 ? 0 : (g-90)*255/75; p[i]=p[i+1]=p[i+2]=g; }
+    x.putImageData(d, 0, 0); res(c); }; im.onerror = () => rej(new Error("This image could not be opened.")); im.src = src; });
+}
+async function readDoImage(file){
+  const src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+  imgReview = { name:file.name, src, status:"reading", progress:0, text:"", orders:[] };
+  goPlan(); renderPlan();
+  try{
+    await loadOCR();
+    const canvas = await prepImage(src);
+    const worker = await Tesseract.createWorker("eng", 1, { logger: m => { if(m.status === "recognizing text" && imgReview){ imgReview.progress = m.progress; const b = document.getElementById("irProg"); if(b) b.style.width = Math.round(m.progress*100)+"%"; } } });
+    await worker.setParameters({ preserve_interword_spaces: "1", tessedit_pageseg_mode: "6" });
+    const { data } = await worker.recognize(canvas);
+    await worker.terminate();
+    if(!imgReview || imgReview.src !== src) return;
+    imgReview.text = data.text || "";
+    imgReview.orders = parseDoText(imgReview.text);
+    if(!imgReview.orders.length) imgReview.orders = [blankImgOrder("IMG_1")];
+    imgReview.status = "ready";
+  }catch(e){ if(imgReview){ imgReview.status = "error"; imgReview.error = e.message; imgReview.orders = [blankImgOrder("IMG_1")]; } }
+  renderPlan();
+}
+function goPlan(){ const b = document.querySelector('#nav [data-tab="plan"]'); if(b && !b.classList.contains("on")) b.click(); }
+const blankImgOrder = id => ({ id, date: new Date().toLocaleDateString("en-IN"), bill:"", at:"", kind:"DEPOT", sto:"", lines:[{code:"", desc:"", qty:"", gross:"", rate:"", sto:""}] });
+// fix common OCR slips in numbers: O→0, l/I→1, S→5, comma decimal
+const ocrNum = s => String(s).replace(/[Oo]/g,"0").replace(/[lI|]/g,"1").replace(/S/g,"5").replace(/,(\d{1,6})$/,".$1").replace(/,/g,"");
+function parseDoText(text){
+  const lines = text.split(/\r?\n/).map(l => l.replace(/[|\[\]{}]/g," ").replace(/\s+/g," ").trim()).filter(l => l.length > 2);
+  const out = []; let cur = null;
+  const newOrder = id => { cur = { id, date:"", bill:"", at:"", kind:"", sto:"", lines:[], raw:[] }; out.push(cur); };
+  const known = [...new Set([...orders.map(o=>o.at), ...Object.keys(M.rates)])].filter(Boolean);
+  const isPack = s => /\b(TIN|JAR|BOTTLE|BTL|POUCH|LTR|LITRE|KG|ML|GM)\b|\d\s*[xX×]\s*\d/i.test(s);
+  for(const ln of lines){
+    const sid = ln.match(/\bS\s*[I1l]\s*D\s*[_\-\s]?\s*(\d{2,6})\b/i);
+    if(/total/i.test(ln)) continue;
+    if(sid){ const id = "SID_" + sid[1]; if(!cur || cur.id !== id) newOrder(id); }
+    if(!cur) newOrder("IMG_1");
+    cur.raw.push(ln);
+    const dt = ln.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})\b/); if(dt && !cur.date) cur.date = dt[1];
+    if(!cur.kind){ if(/DIRECT\s*PART/i.test(ln)) cur.kind = "DIRECT PARTY"; else if(/\bDEPOT\b/i.test(ln)) cur.kind = "DEPOT"; }
+    // delivery location: a place you already know, else the word just before DEPOT / DIRECT PARTY
+    if(!cur.at){ const k = known.find(p => new RegExp("\\b"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(ln));
+      if(k) cur.at = k; else { const m = ln.match(/\b([A-Z]{3,})\s+(?:DIRECT\s*PART\w*|DEPOT)\b/); if(m) cur.at = m[1].toUpperCase(); } }
+    // party / contact lines for the Bill To text (cut off the location / DEPOT words that sit in the next columns)
+    const party = ln.match(/\b([A-Z]?\d{3,6}\s*-\s*[A-Za-z][A-Za-z .&()]{3,60})/);
+    if(party && !cur.bill){ let b = party[1].replace(/\s+(?:[A-Z]{3,}\s+){0,2}(?:DIRECT\s*PART\w*|DEPOT)\b.*$/i, "").trim();
+      if(cur.at) b = b.replace(new RegExp("\\s*" + cur.at + "\\s*$", "i"), "").replace(new RegExp(cur.at + "$", "i"), "").trim();
+      cur.bill = b; }
+    const mob = ln.match(/CONTACT[^0-9]{0,12}([6-9]\d{9})/i); if(mob) cur.bill += `\nCONTACT NO:- ${mob[1]}`;
+    const mr = ln.match(/\b((?:Mr|Mrs|Ms|Shri)\.?\s+[A-Za-z]+(?:\s+[A-Za-z]+)?)/); if(mr && !/CONTACT/i.test(ln)) cur.bill += `\n${mr[1]}`;
+    if(!isPack(ln)) continue;
+    // item line: [material 9 digits] commodity … [STO] [rate] qty gross [rate]
+    // split numbers glued to words by OCR ("(GOKU6520334421" -> "(GOKU" "6520334421")
+    let toks = ln.split(" ").flatMap(t => { const m = t.match(/^(.*[A-Za-z(])(\d{7,11})$/); return m ? [m[1], m[2]] : [t]; });
+    const sidIdx = toks.findIndex(t => /^S[I1l]D/i.test(t)); if(sidIdx >= 0) toks = toks.slice(sidIdx+1);
+    // material code: 9 digits; if OCR dropped/glued a digit, accept it only when it matches a product you already have
+    let code = "", ci = toks.findIndex(t => /^\d{9}$/.test(ocrNum(t)));
+    if(ci < 0){ ci = toks.findIndex(t => { const m = t.match(/(\d{8,9})$/); return m && (M.products[m[1]] || M.products["1"+m[1]]); });
+      if(ci >= 0){ const m = toks[ci].match(/(\d{8,9})$/); code = M.products[m[1]] ? m[1] : "1"+m[1]; toks = toks.slice(ci+1); } }
+    else { code = ocrNum(toks[ci]); toks = toks.slice(ci+1); }
+    // no code found: drop the party / location / DEPOT part in front of the commodity
+    if(!code){ const k = toks.findIndex(t => /^(DEPOT|PART\w*)$/i.test(t)); if(k >= 0) toks = toks.slice(k+1);
+      while(toks.length && /^\d{5,}$/.test(ocrNum(toks[0]))) toks.shift(); }   // a cut-off material code in front
+    let end = toks.length; const tail = [];
+    while(end > 0 && /^([\dOolIS.,]+|mic|MIC|-)$/.test(toks[end-1]) && /\d/.test(toks[end-1]) || (end > 0 && /^mic$/i.test(toks[end-1]))){ tail.unshift(toks[end-1]); end--; }
+    const desc = toks.slice(0, end).join(" ").replace(/\b(DIRECT\s*PARTY|DEPOT)\b/ig,"").trim();
+    let sto = "", qty = "", gross = "", rate = "", seenGross = false;
+    for(const t of tail){
+      const n = ocrNum(t);
+      if(/^mic$/i.test(t)) continue;
+      if(/^\d{7,11}$/.test(n) && !sto){ sto = n; continue; }
+      if(/^\d+\.\d+$/.test(n) && !seenGross){ gross = n; seenGross = true; continue; }
+      if(/^\d+$/.test(n)){ if(!seenGross) qty = n; else rate = n; }
+    }
+    if(!desc && !code) continue;
+    if(sto && !cur.sto) cur.sto = sto;
+    cur.lines.push({ code, desc: fixDesc(desc, code), qty, gross, rate, sto });
+  }
+  return out.filter(o => o.lines.length);
+}
+// tidy an OCR'd commodity name: use the product name when the material code is known, else the closest known name
+function fixDesc(desc, code){
+  if(code && M.products[code]) return M.products[code].desc.replace(/\s+/g," ").trim();
+  const names = [...new Set([...Object.values(M.products).map(p=>p.desc.replace(/\s+/g," ").trim()), ...M.std.map(s=>s.name)])];
+  const bi = s => { s = s.toUpperCase().replace(/[^A-Z0-9]/g,""); const b = new Map(); for(let i=0;i<s.length-1;i++){ const k=s.slice(i,i+2); b.set(k,(b.get(k)||0)+1); } return b; };
+  const A = bi(desc); let best = null, bs = 0;
+  for(const n of names){ const B = bi(n); let inter = 0, ta = 0, tb = 0; A.forEach(v=>ta+=v); B.forEach(v=>tb+=v); A.forEach((v,k)=>{ inter += Math.min(v, B.get(k)||0); }); const d = 2*inter/((ta+tb)||1); if(d > bs){ bs = d; best = n; } }
+  return bs >= 0.78 ? best : desc;
+}
+function imgReviewHTML(){
+  if(!imgReview) return "";
+  const R = imgReview;
+  let h = `<div class="card noprint" style="border-color:var(--accent)"><div class="row" style="justify-content:space-between"><h2 style="margin:0">DO from image – check before adding</h2>
+    <button class="btn sec tiny" id="irCancel">Cancel</button></div>
+    <div class="row" style="align-items:flex-start;margin-top:10px">
+      <a href="${R.src}" target="_blank" title="Open full size"><img src="${R.src}" alt="DO image" style="width:220px;max-width:100%;border-radius:10px;border:1px solid var(--line)"></a>
+      <div style="flex:1;min-width:240px">`;
+  if(R.status === "reading"){
+    h += `<p><b>Reading the image…</b> <span class="muted small">(first time: the reader downloads, ~10 MB)</span></p><div class="bar"><i id="irProg" style="width:${Math.round((R.progress||0)*100)}%"></i></div></div></div></div>`;
+    return h;
+  }
+  if(R.status === "error") h += `<p><span class="pill bad">Could not read</span> ${esc(R.error||"")} – you can type the DO in the table below.</p>`;
+  else h += `<p class="small muted">Read <b>${R.orders.length}</b> DO${R.orders.length>1?"s":""} and <b>${R.orders.reduce((s,o)=>s+o.lines.length,0)}</b> line(s). Photos are never perfect: compare with the image and correct anything wrong. Leave Gross MT blank if it is not on the image (standard weights are used).</p>`;
+  h += `<details><summary class="small">Text read from the image</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:200px;overflow:auto;background:var(--bg2);padding:8px;border-radius:8px">${esc(R.text||"")}</pre></details></div></div>`;
+  R.orders.forEach((o, oi) => {
+    const f = (k, ph, w) => `<input data-irh="${oi}|${k}" value="${esc(o[k]||"")}" placeholder="${ph}" style="width:${w}">`;
+    h += `<div class="card" style="margin:12px 0 0;background:var(--bg2)">
+      <div class="row small">DO no. ${f("id","SID_123","110px")} Date ${f("date","dd/mm/yyyy","110px")} Delivery at ${f("at","e.g. DELHI","120px")}
+        Depot / party ${f("kind","DEPOT","120px")} STO ${f("sto","STO no.","120px")} <button class="btn sec tiny" data-irdelo="${oi}">Remove this DO</button></div>
+      <div class="row small" style="margin-top:6px;align-items:flex-start">Bill to <textarea data-irh="${oi}|bill" rows="2" placeholder="Party name, contact no., Mr. …" style="flex:1;min-width:220px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:6px 9px">${esc(o.bill||"")}</textarea></div>
+      <div class="tw" style="margin-top:8px"><table><tr><th>Material</th><th>Commodity</th><th class="r">Qty</th><th class="r">Gross MT</th><th class="r">Rate</th><th>Check</th><th></th></tr>`;
+    o.lines.forEach((l, li) => {
+      const inp = (k, w, cls="") => `<input class="${cls}" data-ir="${oi}|${li}|${k}" value="${esc(l[k]??"")}" style="width:${w}">`;
+      const known = (l.code && M.products[l.code]) || calcItem({name:l.desc});
+      h += `<tr><td>${inp("code","110px")}</td><td>${inp("desc","100%")}</td><td class="r">${inp("qty","80px","n")}</td><td class="r">${inp("gross","90px","n")}</td><td class="r">${inp("rate","80px","n")}</td>
+        <td>${known ? '<span class="pill ok">known item</span>' : '<span class="pill warn">new name</span>'}${!(+l.qty>0) ? ' <span class="pill bad">qty?</span>' : ""}</td>
+        <td><button class="btn sec tiny" data-irdel="${oi}|${li}">✕</button></td></tr>`;
+    });
+    h += `</table></div><button class="btn sec tiny" data-iradd="${oi}" style="margin-top:6px">+ Add line</button></div>`;
+  });
+  h += `<div class="row" style="margin-top:12px"><button class="btn" id="irLoad">Add these DOs to the plan</button>
+    <button class="btn sec" id="irAddDo">+ Add another DO</button>
+    <span class="muted small">They are added next to the DOs already loaded (same DO no. is replaced).</span></div></div>`;
+  return h;
+}
+function imgReviewToOrders(){
+  return imgReview.orders.map(o => {
+    const lines = o.lines.filter(l => (l.desc||l.code) && +l.qty > 0).map(l => {
+      const desc = (l.code && M.products[l.code] ? M.products[l.code].desc : l.desc).replace(/\s+/g," ").trim();
+      const code = l.code || "NOCODE:" + desc.toUpperCase();
+      let salesMT = parseFloat(ocrNum(l.gross));
+      if(!(salesMT > 0)){ const it = (M.products[code] && {kg:M.products[code].kg}) || calcItem({name:desc}); salesMT = it && it.kg ? +l.qty*it.kg/1000 : 0; }
+      const r = ocrNum(l.rate||"");
+      return { code, desc, qty:+l.qty, salesMT, rate: r && isFinite(+r) ? +r : "", sto: l.sto || o.sto || "" };
+    });
+    const bill = o.bill || o.id;
+    return { id:o.id||"IMG_1", date:o.date||"", billRaw:bill, party:partyCodeOf(bill), partyName:partyNameOf(bill), shipTo:o.at||"", at:(o.at||"").toUpperCase(),
+             kind:o.kind||"", sto:o.sto||"", lines, declaredMT:null, fromImage:true, ...contactOf(bill) };
+  }).filter(o => o.lines.length);
+}
+// paste a screenshot (Ctrl+V) anywhere on the page
+document.addEventListener("paste", e => {
+  if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].find(x => /^image\//.test(x.type));
+  if(f){ e.preventDefault(); readDoImage(new File([f], f.name || "pasted DO.png", {type:f.type})); }
+});
+
+/* ---------- products tab ---------- */
+function renderProducts(){
+  const codes = Object.keys(M.products).sort((a,b)=>M.products[a].desc.localeCompare(M.products[b].desc));
+  let h = `<div class="card"><h2>Products and unit weights</h2>
+    <p class="muted small">Each DO material is linked to an item in the standard gross weight list, and its standard gross kg per unit (per tin / per case) is used to check the DO.
+      <span class="pill warn">auto-matched</span> means the link was picked by oil, pack and container: check it, then tick Checked or pick the right item. Typing a kg yourself overrides the list. Sizes are defaults in mm; party-specific sizes are set on the Plan tab.</p>
+    ${M.std.length ? "" : `<p class="pill warn">Standard gross weight list not loaded – load it in Settings &amp; backup (Standing files).</p>`}
+    <div class="tw"><table><tr><th>Material</th><th>Commodity (DO)</th><th>Standard item</th><th>Checked</th><th class="r">Gross kg/unit</th><th>Type</th><th>Size L×W×H mm</th><th>Size from (carton specification)</th><th></th></tr>`;
+  const stdSorted = M.std.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  for(const c of codes){
+    const p = M.products[c];
+    const opts = `<option value="">— not in standard list (use DO weight) —</option>` + stdSorted.map(s=>`<option value="${esc(s.name)}" ${p.src==="std"&&p.std===s.name?"selected":""}>${esc(s.name)} · ${s.kg} kg${s.custom?" (added by you)":""}</option>`).join("");
+    const srcPill = p.src==="std" ? (p.stdAuto?'<span class="pill warn">auto-matched</span>':'<span class="pill ok">standard</span>') : p.src==="manual" ? '<span class="pill ok">typed by you</span>' : '<span class="pill warn">from DO</span>';
+    h += `<tr><td>${esc(showCode(c))}</td><td>${esc(p.desc)}</td>
+      <td><select data-pstd="${esc(c)}" style="max-width:340px">${p.src==="manual"?`<option selected>— weight typed by you —</option>`:""}${opts}</select></td>
+      <td>${p.src==="std" ? `<input type="checkbox" data-pconf="${esc(c)}" ${p.stdAuto?"":"checked"}>` : ""} ${srcPill}</td>
+      <td class="r"><input class="n" type="number" step="0.001" data-p="${esc(c)}|kg" value="${p.kg}"></td>
+      <td><select data-p="${esc(c)}|type"><option value="tin" ${p.type==="tin"?"selected":""}>Tin (bottom)</option><option value="other" ${p.type!=="tin"?"selected":""}>Other (on top)</option></select></td>
+      <td style="white-space:nowrap">${["l","w","h"].map(k=>`<input class="n2" type="number" step="1" data-p="${esc(c)}|${k}" value="${p[k]}">`).join("×")}</td>
+      <td><select data-pspec="${esc(c)}" style="max-width:300px">
+          ${p.dimSrc==="manual" ? `<option selected>— size typed by you —</option>` : ""}
+          <option value="" ${p.dimSrc==="est"?"selected":""}>— estimate (not in specification) —</option>
+          ${M.spec.filter(s=>!specFeat(s).na).map((s,si)=>`<option value="${M.spec.indexOf(s)}" ${p.dimSrc==="spec"&&p.dimSpec===specLabel(s)?"selected":""}>${esc(specLabel(s))} · ${s.l}×${s.w}×${s.h}</option>`).join("")}
+        </select>
+        ${p.dimSrc==="spec" ? (p.dimAuto ? '<span class="pill warn" title="Matched by pack, container and shape – check it">auto-matched</span>' : '<span class="pill ok">from spec</span>')
+          : p.dimSrc==="manual" ? '<span class="pill ok">typed by you</span>' : '<span class="pill warn">estimate</span>'}
+        ${p.dimNote ? `<div class="muted small">${esc(p.dimNote)}</div>` : ""}</td>
+      <td><button class="btn sec tiny" data-pdel="${esc(c)}">Delete</button></td></tr>`;
+  }
+  if(!codes.length) h += `<tr><td colspan="8" class="muted">Products appear here when you load a DO.</td></tr>`;
+  h += `</table></div><div class="row" style="margin-top:10px"><button class="btn sec" id="confirmAll">Mark all auto-matches as checked</button></div></div>`;
+  const tin1 = Object.values(M.products).find(p=>p.type==="tin") || {l:242,w:242,h:330};
+  h += `<div class="card"><h2>Tin size (all tins)</h2>
+    <p class="muted small">Tin size normally comes from the carton specification file (Settings → Standing files: "15Litre/KgTin 242x242x330"). Use this only to override it for every tin product at once.</p>
+    <div class="row">L <input class="n2" id="tin_l" type="number" value="${tin1.l}"> × W <input class="n2" id="tin_w" type="number" value="${tin1.w}"> × H <input class="n2" id="tin_h" type="number" value="${tin1.h}"> mm
+    <button class="btn sec" id="tinAll">Apply to all tins</button></div></div>`;
+  const mine = M.std.filter(x=>x.custom);
+  h += `<div class="card"><h2>Items you added to the standard list</h2>`;
+  if(!mine.length) h += `<p class="muted small">None yet. When a DO item is "Not in std list", type the gross weight of one unit in the order table and it is added here.</p>`;
+  else { h += `<p class="muted small">These stay when you upload a newer QC file, unless the QC file now has an item with the same name.</p><div class="tw"><table><tr><th>Item</th><th class="r">Gross kg/unit</th><th></th></tr>`;
+    mine.forEach(x => h += `<tr><td>${esc(x.name)}</td><td class="r">${x.kg}</td><td><button class="btn sec tiny" data-stddel="${esc(x.name)}">Remove</button></td></tr>`);
+    h += `</table></div>`; }
+  h += `</div>`;
+  const ov = Object.entries(M.overrides).flatMap(([pty,m])=>Object.entries(m).map(([c,d])=>({pty,c,d})));
+  h += `<div class="card"><h2>Party-specific sizes</h2>`;
+  if(!ov.length) h += `<p class="muted small">None yet. Change a size on the Plan tab to save one for that party.</p>`;
+  else { h += `<div class="tw"><table><tr><th>Party</th><th>Material</th><th>Commodity</th><th>Size mm</th><th></th></tr>`;
+    ov.forEach(o=> h += `<tr><td>${esc(o.pty)}</td><td>${esc(o.c)}</td><td>${esc(M.products[o.c]?.desc||"")}</td><td>${o.d.l}×${o.d.w}×${o.d.h}</td><td><button class="btn sec tiny" data-ovreset="${esc(o.pty)}|${esc(o.c)}">Remove</button></td></tr>`);
+    h += `</table></div>`; }
+  h += `</div>`;
+  $("#tab-products").innerHTML = h;
+}
+
+/* ---------- trucks tab ---------- */
+function renderTrucks(){
+  let h = `<div class="card"><h2>Truck types</h2>
+    <p class="muted small">Payload is the normal load you book. Overload allowance (Settings) is added on top when it saves a truck. Body length and width are used for the height estimate.</p>
+    <div class="tw"><table><tr><th>Use</th><th>Name</th><th class="r">Body length ft</th><th class="r">Body width ft</th><th class="r">Payload MT</th><th class="r">Max load height ft</th><th>Verified</th><th></th></tr>`;
+  M.trucks.forEach((t,i)=>{
+    h += `<tr><td><input type="checkbox" data-t="${i}|on" ${t.on?"checked":""}></td><td><input data-t="${i}|name" value="${esc(t.name)}"></td>
+      <td class="r"><input class="n" type="number" step="0.5" data-t="${i}|len" value="${t.len}"></td>
+      <td class="r"><input class="n" type="number" step="0.1" data-t="${i}|wid" value="${t.wid}"></td>
+      <td class="r"><input class="n" type="number" step="0.5" data-t="${i}|pay" value="${t.pay}"></td>
+      <td class="r"><input class="n" type="number" step="0.25" data-t="${i}|hFt" value="${t.hFt||""}" placeholder="${M.set.heightFt} (default)"></td>
+      <td><input type="checkbox" data-t="${i}|verified" ${t.verified?"checked":""}> ${t.verified?'<span class="pill ok">verified</span>':'<span class="pill warn">not verified</span>'}</td>
+      <td><button class="btn sec tiny" data-tdel="${i}">Delete</button></td></tr>`;
+  });
+  h += `</table></div><div class="row" style="margin-top:10px"><button class="btn sec" id="addTruck">Add truck type</button></div></div>`;
+  const dests = [...new Set([...Object.keys(M.rates), ...orders.map(o=>o.at)])].filter(Boolean).sort();
+  h += `<div class="card"><h2>Freight rate per MT by destination</h2><div class="tw"><table><tr><th>Delivery at</th><th class="r">₹ per MT</th></tr>`;
+  dests.forEach(d => h += `<tr><td>${esc(d)}</td><td class="r"><input class="n" type="number" data-rate="${esc(d)}" value="${M.rates[d]??""}"></td></tr>`);
+  if(!dests.length) h += `<tr><td colspan="2" class="muted">Destinations appear here when you load a DO.</td></tr>`;
+  h += `</table></div></div>`;
+  $("#tab-trucks").innerHTML = h;
+}
+
+/* ---------- settings tab ---------- */
+function renderSettings(){
+  const s = M.set;
+  const fld = (k,label,step,hint) => `<tr><td>${label}<div class="muted small">${hint}</div></td><td class="r"><input class="n" type="number" step="${step}" data-s="${k}" value="${s[k]}"></td></tr>`;
+  const sized = Object.values(M.products).filter(p=>p.dimSrc==="spec").length, nP = Object.keys(M.products).length;
+  $("#tab-settings").innerHTML = `<div class="card"><h2>Standing files (load once – they stay saved)</h2>
+    <p class="muted small">Upload these once; load a newer version whenever QC or packing changes it. DOs are loaded on the Plan dispatch page.</p>
+    <div class="grid">
+      <div class="card" style="margin:0"><h3>Standard gross weight list (QC)</h3>
+        <div class="drop" data-drop="std"><b>Drop the QC standard gross weight Excel</b> or click to choose</div>
+        <div class="small" style="margin-top:8px">${M.std.length ? `<span class="pill ok">Loaded</span> ${esc(M.stdFile||"")} · ${M.std.length} items${M.stdDate?` · dated ${esc(M.stdDate)}`:""}` : `<span class="pill warn">Not loaded</span>`}</div></div>
+      <div class="card" style="margin:0"><h3>Carton sizes (specification)</h3>
+        <div class="drop" data-drop="spec"><b>Drop the carton specification Excel</b> or click to choose</div>
+        <div class="small" style="margin-top:8px">${M.spec.length ? `<span class="pill ok">Loaded</span> ${esc(M.specFile||"")} · ${M.spec.length} sizes${nP?` · ${sized} of ${nP} products sized`:""}` : `<span class="pill warn">Not loaded</span> Until then, sizes are estimates.`}</div></div>
+      <div class="card" style="margin:0"><h3>Delivery order format (for export)</h3>
+        <div class="drop" data-drop="tpl"><b>Drop your delivery order Excel (.xlsx)</b> or click to choose<br><span class="muted small">e.g. "SID DO 44 ( GAIL - RAJKOT ).xlsx" – each truck's export is filled into this exact format</span></div>
+        <div class="small" style="margin-top:8px">${M.doTpl ? `<span class="pill ok">Loaded</span> ${esc(M.doTpl.name)} · saved ${esc(M.doTpl.at||"")} <button class="btn sec tiny" id="tplRemove">Remove (use built-in format)</button>`
+          : `<span class="pill warn">Not loaded</span> Export uses the built-in copy of the format.`}</div></div>
+      <div class="card" style="margin:0"><h3>Load all files at once</h3>
+        <div class="drop" data-drop="all"><b>Drop all files together</b> or click and select several<br><span class="muted small">QC weights, carton specification, delivery order format and DO files in one go – each is recognised automatically</span></div></div>
+    </div></div>
+  <div class="card"><h2>Loading rules</h2><div class="tw"><table>
+    ${fld("overload","Overload allowed (MT)","0.1","Added to each truck's payload when it saves a truck")}
+    ${fld("heightFt","Normal load height (ft)","0.5","Open body: height of the load from the floor")}
+    ${fld("extraFt","Extra height allowed (ft)","0.25","Shown as 'slightly above' instead of 'too high'")}
+    ${fld("tol","Weight tolerance (%)","0.1","Difference allowed between DO weight and our calculation")}
+    ${fld("eff","Packing efficiency (0–1)","0.05","Share of floor area actually filled; 0.85 is typical")}
+  </table></div></div>
+  <div class="card"><h2>Delivery order (commercial format) – fixed text</h2><div class="tw"><table>
+    ${[["company","Company name (line 1)"],["subtitle","Line 2"],["title","Title"],["ref","Ref"],["from","From"],["plant","Loading plant (FROM …)"],["attn","Kind Attn"],["marketing","Marketing (footer)"],["logistics","Logistics (footer)"]]
+      .map(([k,l]) => `<tr><td>${l}</td><td><input style="width:100%;min-width:220px" data-ds="${k}" value="${esc(M.doSet[k]||"")}"></td></tr>`).join("")}
+  </table></div></div>
+  <div class="card"><h2>Backup</h2><p class="muted small">Products, sizes, trucks and rates are saved in this browser. Download a backup now and then, and restore it on another computer or browser.</p>
+    <div class="row"><button class="btn sec" id="backup">Download backup</button><button class="btn sec" id="restoreBtn">Restore backup</button><input type="file" id="restore" accept=".json" class="hide">
+    <button class="btn sec" id="reset">Reset trucks and rules to defaults</button></div></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target;
+  const go = t.closest("[data-goto]");
+  if(go){ document.querySelector(`#nav [data-tab="${go.dataset.goto}"]`).click(); window.scrollTo(0,0); return; }
+  const tab = t.closest("[data-tab]");
+  if(tab){ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b===tab));
+    ["plan","calc","products","trucks","settings"].forEach(n => $("#tab-"+n).classList.toggle("hide", n!==tab.dataset.tab)); render(); return; }
+  const vw = t.closest("[data-view]");
+  if(vw){ const [pi,ti,mode] = vw.dataset.view.split("|"); openViewer(+pi, +ti, mode); return; }
+  if(t.id==="vclose" || t.id==="viewer"){ closeViewer(); return; }
+  if(t.id==="vfinal"){ finalizeViewer(); return; }
+  if(t.dataset.cqa !== undefined){
+    const name = CARTON_PREFIX + t.dataset.cqa;
+    let i = calcRows.findIndex(r => !r.name && !r.qty); if(i < 0){ calcRows.push({name:"", qty:""}); i = calcRows.length-1; }
+    const loc = calcRows[i].loc || (calcRows[i-1] || {}).loc || "";
+    calcRows[i] = {name, qty:"", loc};
+    calcRows.push({name:"", qty:"", loc});
+    renderCalc(); const q = document.querySelector(`[data-cr="${i}|qty"]`); if(q) q.focus(); return; }
+  if(t.id==="calcAdd"){ calcRows.push({name:"", qty:"", loc:(calcRows[calcRows.length-1]||{}).loc||""}); renderCalc(); const ins = document.querySelectorAll('[data-cr$="|name"]'); ins[ins.length-1].focus(); return; }
+  // DO-from-image review
+  if(t.id==="irCancel"){ imgReview = null; renderPlan(); return; }
+  if(t.id==="irAddDo"){ imgReview.orders.push(blankImgOrder("SID_")); renderPlan(); return; }
+  if(t.dataset.irdelo !== undefined){ imgReview.orders.splice(+t.dataset.irdelo,1); if(!imgReview.orders.length) imgReview.orders.push(blankImgOrder("IMG_1")); renderPlan(); return; }
+  if(t.dataset.iradd !== undefined){ imgReview.orders[+t.dataset.iradd].lines.push({code:"", desc:"", qty:"", gross:"", rate:"", sto:""}); renderPlan(); return; }
+  if(t.dataset.irdel !== undefined){ const [oi,li] = t.dataset.irdel.split("|").map(Number); imgReview.orders[oi].lines.splice(li,1); renderPlan(); return; }
+  if(t.id==="irLoad"){
+    const add = imgReviewToOrders();
+    if(!add.length){ alert("No lines with a commodity and qty yet."); return; }
+    const noLoc = add.filter(o => !o.at).map(o => o.id);
+    if(noLoc.length && !confirm(`No delivery location for ${noLoc.join(", ")}. Add anyway?`)) return;
+    const byId = new Map(orders.map(o => [o.id, o])); add.forEach(o => byId.set(o.id, o));
+    imgReview = null; loadOrders([...byId.values()]);
+    toast(`${add.length} DO${add.length>1?"s":""} added from the image`); return; }
+  if(t.id==="tplRemove"){ if(confirm("Remove the saved delivery order format? Exports will use the built-in copy of the format.")){ delete M.doTpl; saveM(); render(); } return; }
+  if(t.id==="calcClear"){ calcRows = [{name:"", qty:""}]; calcVeh = {given:"", gLen:"", gWid:"", gPay:"", alt:0}; calcAlt = {}; renderCalc(); return; }
+  if(t.id==="calcFromDo"){ const src = orders.filter(o=>selected.has(o.id));
+    calcRows = src.flatMap(o=>o.lines.map(l=>({name:l.desc.replace(/\s+/g," ").trim(), qty:String(l.qty), loc:o.at, src:o.id}))); calcRows.push({name:"", qty:"", loc:""}); calcAlt = {};
+    renderCalc(); const n = new Set(src.map(o=>o.at)).size; toast(`Items copied – ${n} location${n>1?"s, planned separately":""}`); return; }
+  if(t.dataset.crdel!==undefined){ calcRows.splice(+t.dataset.crdel,1); if(!calcRows.length) calcRows.push({name:"", qty:""}); renderCalc(); return; }
+  // own truck combination
+  const rerender = ctx => ctx.startsWith("calc") ? renderCalc() : renderPlan();
+  if(t.dataset.cbopen !== undefined){ const k = t.dataset.cbopen; comboOpen[k] = !comboOpen[k]; renderPlan(); return; }
+  if(t.dataset.cbadd !== undefined){ const k = t.dataset.cbadd; const i = M.trucks.findIndex(x=>x.on); (myCombo[k] = myCombo[k]||[]).push({type: i>=0 ? "t:"+i : "custom", count:1, len:"", wid:"", pay:"", hFt:""}); rerender(k); return; }
+  if(t.dataset.cbdel !== undefined){ const s = t.dataset.cbdel, cut = s.lastIndexOf("|"), k = s.slice(0,cut); (myCombo[k]||[]).splice(+s.slice(cut+1),1); rerender(k); return; }
+  if(t.dataset.cbuse !== undefined){ comboOn[t.dataset.cbuse] = true; renderPlan(); toast("Using your truck combination"); return; }
+  if(t.dataset.cboff !== undefined){ comboOn[t.dataset.cboff] = false; renderPlan(); return; }
+  const sug = t.closest("[data-sug]");
+  if(sug){ const s = sug.dataset.sug, cut = s.lastIndexOf("|"), ctx = s.slice(0,cut), i = +s.slice(cut+1);
+    if(ctx.startsWith("calc")){ calcVeh.given = ""; calcAlt[ctx] = i; renderCalc(); } else { altPick[ctx] = i; comboOn[ctx] = false; renderPlan(); }
+    toast("Suggestion applied"); return; }
+  const calt = t.closest("[data-calt]");
+  if(calt){ const s = calt.dataset.calt, cut = s.lastIndexOf("|"); calcAlt[s.slice(0,cut)] = +s.slice(cut+1); renderCalc(); return; }
+  const cam = t.closest("[data-cam]");
+  if(cam){ V && V.setView(cam.dataset.cam); return; }
+  const alt = t.closest("[data-alt]");
+  if(alt){ const [k,i] = alt.dataset.alt.split("|"); altPick[k] = +i; comboOn[k] = false; renderPlan(); return; }
+  if(t.dataset.msg){ const o = orders.find(x=>x.id===t.dataset.msg); const msg = salesMessage(o);
+    (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(()=>toast("Message copied – paste it to sales"), ()=>prompt("Copy this message:", msg)); return; }
+  if(t.dataset.ovreset){ const [p,c] = t.dataset.ovreset.split("|"); if(M.overrides[p]){ delete M.overrides[p][c]; if(!Object.keys(M.overrides[p]).length) delete M.overrides[p]; } saveM(); render(); return; }
+  if(t.dataset.pdel){ if(confirm("Delete this product from the master?")){ delete M.products[t.dataset.pdel]; saveM(); render(); } return; }
+  if(t.dataset.tdel){ M.trucks.splice(+t.dataset.tdel,1); saveM(); render(); return; }
+  if(t.id==="addTruck"){ M.trucks.push({name:"New truck", len:20, wid:7.5, pay:10, on:true}); saveM(); renderTrucks(); return; }
+  if(t.id==="confirmAll"){ Object.values(M.products).forEach(p=>{ if(p.src==="std"){ p.stdAuto=false; p.stdLocked=true; } }); saveM(); render(); return; }
+  if(t.id==="print"){ window.print(); return; }
+  if(t.id==="export"){ exportPlan(); return; }
+  if(t.id==="exportDO"){ exportDO(); return; }
+  if(t.id==="tinAll"){ const v = ["l","w","h"].map(k=>Number($("#tin_"+k).value)); if(v.some(x=>!(x>0))){ alert("Enter tin length, width and height in mm."); return; }
+    let n=0; Object.values(M.products).forEach(p=>{ if(p.type==="tin"){ [p.l,p.w,p.h]=v; p.dimSrc="manual"; p.dimSpec=""; p.dimNote=""; p.dimLocked=true; n++; } }); packCache.clear(); saveM(); render(); toast(`Size set for ${n} tin product(s)`); return; }
+  if(t.id==="backup"){ const b = new Blob([JSON.stringify(M,null,1)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="load-planner-backup.json"; a.click(); return; }
+  if(t.id==="restoreBtn"){ $("#restore").click(); return; }
+  if(t.id==="reset"){ if(confirm("Reset truck list and loading rules to defaults? Products and rates are kept.")){ M.trucks = structuredClone(DEFAULTS.trucks); M.set = structuredClone(DEFAULTS.set); saveM(); render(); } return; }
+});
+document.addEventListener("change", e => {
+  const t = e.target, d = t.dataset;
+  if(d.sel!==undefined){ t.checked ? selected.add(d.sel) : selected.delete(d.sel); renderPlan(); return; }
+  if(t.name==="pm"){ planMode = t.value; renderPlan(); return; }
+  if(d.irh !== undefined && imgReview){ const [oi,k] = d.irh.split("|"); imgReview.orders[+oi][k] = t.value; return; }
+  if(d.ir !== undefined && imgReview){ const [oi,li,k] = d.ir.split("|"); imgReview.orders[+oi].lines[+li][k] = t.value;
+    if(k==="code" || k==="desc" || k==="qty") setTimeout(() => { const a = document.activeElement, key = a && a.dataset && a.dataset.ir;
+      renderPlan(); if(key){ const n = document.querySelector(`[data-ir="${key}"]`); if(n) n.focus(); } }, 0);
+    return; }
+  if(d.cb){ const [ctx,i,f] = (()=>{ const p = d.cb.split("|"); return [p.slice(0,-2).join("|"), +p[p.length-2], p[p.length-1]]; })();
+    const r = (myCombo[ctx]||[])[i]; if(!r) return;
+    r[f] = t.value; if(f==="type"){ r.len = r.wid = r.pay = ""; }
+    setTimeout(() => { const a = document.activeElement, keep = a && a.dataset && a.dataset.cb ? `[data-cb="${a.dataset.cb}"]` : null;
+      ctx.startsWith("calc") ? renderCalc() : renderPlan(); if(keep){ const n = document.querySelector(keep); if(n) n.focus(); } }, 0);
+    return; }
+  if(d.cr || d.cv){
+    if(d.cr){ const [i,k] = d.cr.split("|"); calcRows[+i][k] = t.value; if(k==="name") delete calcRows[+i].kg;
+      const last = calcRows[calcRows.length-1]; if(last.name && last.qty) calcRows.push({name:"", qty:"", loc:last.loc||""}); }
+    else { calcVeh[d.cv] = t.value; if(d.cv==="given") calcAlt = {}; }
+    // redraw after focus has moved (Tab / click), then put the cursor back where it was
+    setTimeout(() => { const a = document.activeElement, keep = a && a.dataset ? (a.dataset.cr ? `[data-cr="${a.dataset.cr}"]` : a.dataset.cv ? `[data-cv="${a.dataset.cv}"]` : null) : null;
+      renderCalc(); if(keep){ const n = document.querySelector(keep); if(n) n.focus(); } }, 0);
+    return; }
+  if(d.lv){ t.checked ? lineVer.add(d.lv) : lineVer.delete(d.lv); renderPlan(); return; }
+  if(d.ds){ M.doSet[d.ds] = t.value; saveM(); return; }
+  if(d.stdkg){ const [c] = d.stdkg.split("|"); setUnitKg(c, Number(t.value)); return; }
+  if(d.stdmt){ const [c,q] = d.stdmt.split("|"); setUnitKg(c, Number(t.value)*1000/Number(q)); return; }
+  if(d.stddel){ const name = d.stddel; M.std = M.std.filter(x=>!(x.custom && x.name===name));
+    Object.values(M.products).forEach(p=>{ if(p.std===name){ p.std=null; p.kg=p.doKg; p.src="do"; p.stdLocked=false; } }); saveM(); render(); return; }
+  if(d.ov){ const [p,c,k] = d.ov.split("|"); const cur = dimsFor(p,c); M.overrides[p] = M.overrides[p]||{}; M.overrides[p][c] = {l:cur.l,w:cur.w,h:cur.h,[k]:Number(t.value)||0}; saveM(); render(); return; }
+  if(d.p){ const [c,k] = d.p.split("|"); const p = M.products[c]; p[k] = k==="type" ? t.value : Number(t.value)||0;
+    if(k==="kg"){ p.src = "manual"; p.std = null; p.stdAuto = false; p.stdLocked = true; }
+    if(["l","w","h"].includes(k)){ p.dimSrc = "manual"; p.dimSpec = ""; p.dimNote = ""; p.dimLocked = true; packCache.clear(); }
+    saveM(); render(); return; }
+  if(d.pspec !== undefined){ const p = M.products[d.pspec], s = M.spec[+t.value];
+    if(t.value !== "" && s){ p.l = s.l; p.w = s.w; p.h = s.h; p.dimSrc = "spec"; p.dimSpec = specLabel(s); p.dimNote = ""; }
+    else if(t.value === ""){ [p.l,p.w,p.h] = defaultDims(p.desc); p.dimSrc = "est"; p.dimSpec = ""; p.dimNote = ""; }
+    p.dimAuto = false; p.dimLocked = true; packCache.clear(); saveM(); render(); return; }
+  if(d.pconf){ const p = M.products[d.pconf]; p.stdAuto = !t.checked; p.stdLocked = t.checked; saveM(); render(); return; }
+  if(d.pstd !== undefined){ const p = M.products[d.pstd]; const s = M.std.find(x=>x.name===t.value);
+    if(s){ p.std = s.name; p.kg = s.kg; p.src = "std"; } else if(t.value===""){ p.std = null; p.kg = p.doKg; p.src = "do"; }
+    p.stdAuto = false; p.stdLocked = true; saveM(); render(); return; }
+  if(d.t){ const [i,k] = d.t.split("|"); const tr = M.trucks[+i];
+    tr[k] = (k==="on"||k==="verified") ? t.checked : k==="name" ? t.value : Number(t.value)||0;
+    if(["len","wid","pay"].includes(k)) tr.verified = false;   // changed numbers need a fresh check
+    saveM(); render(); return; }
+  if(d.bk){ const [pk,i,k] = d.bk.split("|"); const id = pk+"|"+i; booked[id] = booked[id]||{}; booked[id][k] = t.value; renderPlan(); return; }
+  if(d.rate){ const v = Number(t.value); if(v>0) M.rates[d.rate]=v; else delete M.rates[d.rate]; saveM(); render(); return; }
+  if(d.s){ M.set[d.s] = Number(t.value)||0; saveM(); render(); return; }
+  if(t.id==="restore" && t.files[0]){ const r = new FileReader(); r.onload = () => { try{ const m = JSON.parse(r.result); if(!m.trucks||!m.products) throw 0; M = Object.assign(structuredClone(DEFAULTS), migrate(m)); saveM(); render(); toast("Backup restored"); }catch(_){ alert("That file is not a load planner backup."); } }; r.readAsText(t.files[0]); }
+});
+
+/* ---------- 3D stacking view ---------- */
+const PALETTE = ["#d4a017","#b5651d","#3b82c4","#2e9d6a","#8e5cc4","#c4455e","#2bb0b0","#e07b39","#7a8c2e","#d16fb0","#5a6fd6","#9c7a4a","#4caf50","#ff8a3d","#6d8fa6","#a0522d","#00897b","#c0ca33","#5c6bc0","#ef6c00"];
+// Place every unit in the truck body on a 20 mm height map: tins first, then the densest cartons,
+// each unit at the lowest spot available (front to back), never above the height limit incl. extra allowance.
+// truck: the vehicle to load (default the planned one); maxLenMm: keep the load within this length from the front (0 = whole body)
+function packTruck(L, truck = L.truck, maxLenMm = 0){
+  const Lmm = truck.len*304.8, Wmm = truck.wid*304.8, Hn = tH(truck)*304.8, Hx = (tH(truck)+M.set.extraFt)*304.8;
+  const useLen = maxLenMm > 0 ? Math.min(Lmm, maxLenMm) : Lmm;
+  const R = 10, nx = Math.floor(useLen/R), ny = Math.floor(Wmm/R), hm = new Float64Array(nx*ny);
+  const groups = L.rows.map((r,gi) => { const d = dimsFor(r.party, r.code); return {r, d, gi, color:PALETTE[gi%PALETTE.length], placed:0, dens:r.kg/((d.l*d.w*d.h)||1)}; })
+    .sort((a,b) => (a.r.type==="tin"?0:1)-(b.r.type==="tin"?0:1) || b.dens-a.dens);
+  const boxes = [];
+  for(const g of groups){
+    const {l,w,h} = g.d; if(!(l>0 && w>0 && h>0)) continue;
+    const ors = l===w ? [[l,w]] : [[l,w],[w,l]];
+    for(let q=0; q<g.r.qty; q++){
+      let best = null;
+      for(const [ol,ow] of ors){
+        // positions step by the box's exact size in mm; cells are rounded the same way on both sides,
+        // so neighbouring boxes share an edge exactly and a 242 mm tin uses 242 mm (not 260 mm) of floor
+        for(let xm=0; xm+ol<=useLen+0.5; xm+=ol){ const x0 = Math.round(xm/R), x1 = Math.min(nx, Math.round((xm+ol)/R));
+          for(let ym=0; ym+ow<=Wmm+0.5; ym+=ow){ const y0 = Math.round(ym/R), y1 = Math.min(ny, Math.round((ym+ow)/R));
+            const lim = best ? best.z : Infinity; let z = 0, worse = false;
+            for(let i=x0; i<x1 && !worse; i++){ const row = i*ny; for(let j=y0; j<y1; j++){ const v = hm[row+j]; if(v>z){ z=v; if(z>=lim){ worse=true; break; } } } }
+            if(worse || z+h > Hx+1e-6) continue;
+            best = {xm, ym, x0, x1, y0, y1, z, ol, ow};
+          }
+        }
+      }
+      if(!best) break;
+      const top = best.z + h;
+      for(let i=best.x0; i<best.x1; i++) for(let j=best.y0; j<best.y1; j++) hm[i*ny+j] = top;
+      boxes.push({x:best.xm, y:best.ym, z:best.z, l:best.ol, w:best.ow, h, g});
+      g.placed++;
+    }
+  }
+  const maxTop = boxes.reduce((m,b)=>Math.max(m,b.z+b.h),0);
+  const usedLen = boxes.reduce((m,b)=>Math.max(m,b.x+b.l),0);
+  let cells = 0; for(let k=0;k<hm.length;k++) if(hm[k]>0) cells++;
+  const floorUsedM2 = cells*R*R/1e6, vol = boxes.reduce((s,b)=>s+b.l*b.w*b.h,0)/1e9;
+  return {boxes, groups, truck, Lmm, Wmm, Hn, Hx, maxTop, usedLen, floorUsedM2, vol, avgH: floorUsedM2 ? vol/floorUsedM2*1000 : 0,
+          limitLen: maxLenMm > 0 && maxLenMm < Lmm ? maxLenMm : 0, unplaced: groups.reduce((s,g)=>s+g.r.qty-g.placed,0)};
+}
+const packCache = new Map();
+function packCached(L, truck = L.truck, maxLenMm = 0){
+  const k = JSON.stringify([truck.len, truck.wid, maxLenMm, tH(truck), M.set.extraFt, L.rows.map(r=>[r.key, r.qty, dimsFor(r.party, r.code)])]);
+  if(!packCache.has(k)){ if(packCache.size > 80) packCache.clear(); packCache.set(k, packTruck(L, truck, maxLenMm)); }
+  return packCache.get(k);
+}
+
+/* ---------- vehicle given by the transporter differs from the plan ---------- */
+function givenTruck(bk, L){
+  const g = bk.given || ""; let t = null;
+  if(g.startsWith("t:")){ const x = M.trucks[+g.slice(2)]; if(x) t = {...x}; }
+  else if(g === "custom"){ const len = +bk.gLen, wid = +bk.gWid, pay = +bk.gPay; if(len>0 && wid>0 && pay>0) t = {name:`${len} ft (other)`, len, wid, pay}; }
+  if(!t) return null;
+  if(+bk.gHt > 0) t.hFt = +bk.gHt;
+  t.cap = t.pay + M.set.overload;
+  if(t.len===L.truck.len && t.wid===L.truck.wid && t.pay===L.truck.pay && tH(t)===tH(L.truck)) return null;
+  return t;
+}
+// how the planned load sits in the given vehicle: "spread" uses the whole body, "compact" keeps it within the planned length from the front
+function givenPack(L, gt, bk){
+  const compact = (bk.style||"spread")==="compact" && gt.len > L.truck.len;
+  return packCached(L, gt, compact ? L.truck.len*304.8 : 0);
+}
+function compareHTML(key, i, L, loads, gt, bk){
+  const pP = packCached(L), pG = givenPack(L, gt, bk);
+  const ft = mm => mm/304.8, area = t => t.len*t.wid*0.092903, capVol = t => area(t)*tH(t)*0.3048;
+  const loadVol = spaceFor(L.truck, L.rows).volM3;
+  const tinsOf = (t, lenFt) => spaceFor({len:lenFt, wid:t.wid}, L.rows).tinLayers;
+  const sg = n => (n>0?"+":"") + n;
+  const row = (lbl, a, b, d, cls="") => `<tr><td>${lbl}</td><td class="r">${a}</td><td class="r">${b}</td><td class="r ${cls}">${d??""}</td></tr>`;
+  const spareP = L.truck.pay - L.w, spareG = gt.pay - L.w;
+  const topP = ft(pP.maxTop), topG = ft(pG.maxTop);
+  let h = `<div class="card" style="background:var(--bg);margin:6px 0 10px"><b class="small">Planned ${esc(L.truck.name)} vs given ${esc(gt.name)}</b>
+    <div class="row small" style="margin:6px 0">Loading style
+      <select data-bk="${esc(key)}|${i}|style">
+        <option value="spread" ${(bk.style||"spread")==="spread"?"selected":""}>Spread over whole body (lower stacks)</option>
+        <option value="compact" ${bk.style==="compact"?"selected":""} ${gt.len>L.truck.len?"":"disabled"}>Keep compact from front (as planned)</option>
+      </select></div>
+    <div class="tw"><table class="small"><tr><th></th><th class="r">Planned</th><th class="r">Given</th><th class="r">Change</th></tr>
+    ${row("Body L × W (ft)", `${L.truck.len} × ${L.truck.wid}`, `${gt.len} × ${gt.wid}`, `${sg(+(gt.len-L.truck.len).toFixed(1))} ft long`)}
+    ${row("Floor area (m²)", f2(area(L.truck)), f2(area(gt)), sg(+(area(gt)-area(L.truck)).toFixed(2)))}
+    ${row("Payload MT (with overload)", `${L.truck.pay} (${L.truck.cap})`, `${gt.pay} (${gt.cap})`, sg(+(gt.pay-L.truck.pay).toFixed(2)))}
+    ${row("Load on truck (MT)", f3(L.w), f3(L.w), "same")}
+    ${row("Weight used", f2(L.w/L.truck.pay*100)+"%", f2(L.w/gt.pay*100)+"%", "")}
+    ${row("Spare payload (MT)", f3(spareP), f3(spareG), sg(+(spareG-spareP).toFixed(3)), spareG < -M.set.overload ? "bad" : "")}
+    ${row("Max load height (ft)", f2(tH(L.truck)), f2(tH(gt)), sg(+(tH(gt)-tH(L.truck)).toFixed(2))+" ft")}
+    ${row(`Space up to max height (m³)`, f2(capVol(L.truck)), f2(capVol(gt)), sg(+(capVol(gt)-capVol(L.truck)).toFixed(2)))}
+    ${row("Space used", f2(loadVol/capVol(L.truck)*100)+"%", f2(loadVol/capVol(gt)*100)+"%", "")}
+    ${row("Top of stack (ft)", f2(topP), f2(topG), sg(+(topG-topP).toFixed(2))+" ft")}
+    ${row(`Free height to max`, f2(tH(L.truck)-topP), f2(tH(gt)-topG), "")}
+    ${row("Average stack height (ft)", f2(ft(pP.avgH)), f2(ft(pG.avgH)), sg(+(ft(pG.avgH)-ft(pP.avgH)).toFixed(2))+" ft")}
+    ${row("Tin layers ≈", f2(tinsOf(L.truck, L.truck.len)), f2(tinsOf(gt, pG.limitLen ? L.truck.len : gt.len)), "")}
+    ${row("Floor length used (ft)", f2(ft(pP.usedLen)), f2(ft(pG.usedLen)), "")}
+    ${row("Free floor length (ft)", f2(L.truck.len-ft(pP.usedLen)), f2(gt.len-ft(pG.usedLen)), "")}
+    ${row("Units fitted", pP.unplaced?`${pP.unplaced} don't fit`:"all", pG.unplaced?`<span class="pill bad">${pG.unplaced} don't fit</span>`:"all", "")}
+    </table></div><div class="small" style="margin-top:6px">`;
+  const notes = [];
+  if(L.w > gt.cap + 1e-6) notes.push(`<span class="pill bad">Too heavy</span> load is ${f3(L.w-gt.cap)} MT above what the given vehicle may carry (incl. ${M.set.overload} MT overload).`);
+  else if(L.w > gt.pay + 1e-6) notes.push(`<span class="pill warn">Uses overload</span> ${f3(L.w-gt.pay)} MT above payload.`);
+  if(pG.unplaced) notes.push(`<span class="pill bad">Does not fit</span> ${pG.unplaced} units stay off within ${tH(gt)+M.set.extraFt} ft. Try "Spread over whole body" or a bigger vehicle.`);
+  if(spareG > 0.05){
+    const cart = L.rows.filter(r=>r.type!=="tin"), avgCase = cart.length ? cart.reduce((s,r)=>s+r.kg*r.qty,0)/cart.reduce((s,r)=>s+r.qty,0) : 0;
+    notes.push(`<span class="pill ok">Spare ${f3(spareG)} MT</span> ≈ ${Math.floor(spareG*1000/15.95)} more 15 kg tins${avgCase?` or ≈ ${Math.floor(spareG*1000/avgCase)} cases (avg ${f2(avgCase)} kg)`:""}.`);
+  }
+  if(pG.limitLen) notes.push(`Compact loading keeps the goods in the front ${f2(ft(pG.usedLen))} ft; about ${f2(gt.len-ft(pG.usedLen))} ft at the back stays empty.`);
+  else if(gt.len > L.truck.len) notes.push(`Spread loading lowers the stack by ${f2(topP-topG)} ft; weight is spread over the whole ${gt.len} ft body.`);
+  loads.forEach((O,j) => {
+    if(j===i) return;
+    const both = L.w + O.w;
+    if(both <= gt.cap + 1e-6 && spaceFor(gt, L.rows.concat(O.rows)).st !== "over")
+      notes.push(`<span class="pill ok">Truck ${j+1} can be cancelled</span> its full load (${f3(O.w)} MT) also fits in this ${esc(gt.name)} – together ${f3(both)} MT. Check it in 3D after you move the goods.`);
+    else if(gt.pay - L.w > 0.05)
+      notes.push(`Can take up to ${f3(Math.min(gt.pay - L.w, O.w))} MT from truck ${j+1} (${esc(O.truck.name)}) by weight${gt.cap - L.w < O.w ? ` (${f3(Math.min(gt.cap - L.w, O.w))} MT using the ${M.set.overload} MT overload)` : ""}; the rest of truck ${j+1} still needs a vehicle.`);
+  });
+  return h + notes.map(n=>`<div style="margin:3px 0">${n}</div>`).join("") + `</div></div>`;
+}
+
+let threeP = null, V = null;
+function loadThree(){
+  if(threeP) return threeP;
+  const add = src => new Promise((res,rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load the 3D library. Check the internet connection.")); document.head.appendChild(s); });
+  threeP = add("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
+    .then(() => add("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"))
+    .catch(e => { threeP = null; throw e; });
+  return threeP;
+}
+// VS = what the 3D view is currently showing: which plan/truck, and a trial vehicle + loading style
+let VS = null;
+async function openViewer(pi, ti, mode){
+  const P = planAt(pi), L = P && P.loads[ti]; if(!L) return;
+  const bk = booked[P.key+"|"+ti] || {};
+  VS = { pi, ti, given: mode==="planned" ? "" : (bk.given||""), gLen:bk.gLen||"", gWid:bk.gWid||"", gPay:bk.gPay||"", style: bk.style||"spread" };
+  closeViewer();
+  $("#viewer").classList.add("on");
+  $("#vtruck").innerHTML = `<option value="">Planned: ${esc(L.truck.name)} · ${L.truck.pay} MT</option>` +
+    M.trucks.map((t,i) => `<option value="t:${i}">${esc(t.name)} · ${t.pay} MT${t.verified?"":" (not verified)"}</option>`).join("") +
+    `<option value="custom">Other size…</option>`;
+  try{ await loadThree(); }catch(e){ $("#vmsg").style.display = "flex"; $("#vmsg").textContent = e.message; return; }
+  drawViewer();
+}
+async function drawViewer(){
+  const P = planAt(VS.pi), L = P.loads[VS.ti];
+  const gt = givenTruck(VS, L);
+  $("#vtruck").value = VS.given; $("#vstyle").value = VS.style;
+  $("#vcustom").classList.toggle("hide", VS.given!=="custom");
+  $("#vlen").value = VS.gLen; $("#vwid").value = VS.gWid; $("#vpay").value = VS.gPay;
+  $("#vstyle").options[1].disabled = !(gt && gt.len > L.truck.len);
+  $("#vtitle").textContent = `${P.key} · Truck ${VS.ti+1}: ` + (gt ? `${gt.name} (planned ${L.truck.name})` : L.truck.name);
+  disposeScene();
+  $("#vstats").textContent = ""; $("#vlegend").innerHTML = ""; $("#vmsg").style.display = "flex"; $("#vmsg").textContent = "Arranging boxes…";
+  await new Promise(r => setTimeout(r, 30));
+  const pk = gt ? givenPack(L, gt, VS) : packCached(L);
+  buildScene(pk, L, gt ? L.truck : null);
+  // quick planned vs this vehicle summary
+  const pP = packCached(L), T = gt || L.truck, ft = mm => (mm/304.8).toFixed(2);
+  const spare = T.pay - L.w, cap = T.pay + M.set.overload;
+  const fit = L.w > cap + 1e-6 ? `<span class="pill bad">${f3(L.w-cap)} MT too heavy</span>` : pk.unplaced ? `<span class="pill bad">${pk.unplaced} units do not fit</span>` : `<span class="pill ok">load fits</span>`;
+  $("#vcmp").innerHTML = `<table class="small"><tr><th></th><th class="r">Planned</th><th class="r">This</th></tr>
+    <tr><td>Payload MT</td><td class="r">${L.truck.pay}</td><td class="r">${T.pay}</td></tr>
+    <tr><td>Spare MT</td><td class="r">${f3(L.truck.pay-L.w)}</td><td class="r">${f3(spare)}</td></tr>
+    <tr><td>Top of stack ft</td><td class="r">${ft(pP.maxTop)}</td><td class="r">${ft(pk.maxTop)}</td></tr>
+    <tr><td>Avg stack ft</td><td class="r">${ft(pP.avgH)}</td><td class="r">${ft(pk.avgH)}</td></tr>
+    <tr><td>Free floor ft</td><td class="r">${(L.truck.len-pP.usedLen/304.8).toFixed(2)}</td><td class="r">${(T.len-pk.usedLen/304.8).toFixed(2)}</td></tr></table>
+    <div style="margin-top:4px">${fit}${spare>0.05 && gt ? ` · spare ≈ ${Math.floor(spare*1000/15.95)} tins of 15 kg` : ""}</div>`;
+}
+function finalizeViewer(){
+  const P = planAt(VS.pi), L = P.loads[VS.ti], id = P.key+"|"+VS.ti;
+  if(VS.pi < 0){ // quick calculator: make the picked vehicle the calculator's vehicle
+    if(VS.given){ calcVeh.given = VS.given; calcVeh.gLen = VS.gLen; calcVeh.gWid = VS.gWid; calcVeh.gPay = VS.gPay; }
+    closeViewer(); renderCalc(); toast("Calculator vehicle updated"); return;
+  }
+  booked[id] = Object.assign(booked[id]||{}, { given:VS.given, gLen:VS.gLen, gWid:VS.gWid, gPay:VS.gPay, style:VS.style });
+  const gt = givenTruck(VS, L);
+  closeViewer(); renderPlan();
+  toast(gt ? `Truck ${VS.ti+1} set to ${gt.name}` : `Truck ${VS.ti+1} kept as planned`);
+}
+function buildScene(pk, L, planned){
+  const box = $("#vcanvas"), s = 1/1000;
+  $("#vmsg").style.display = "none";
+  const dark = isDark();
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setClearColor(dark ? 0x0b1020 : 0xf3f5f9);
+  renderer.setClearColor(dark ? 0x121417 : 0xf6f7f9);
+  box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-4, 10, 6); scene.add(sun);
+  const Lm = pk.Lmm*s, Wm = pk.Wmm*s;
+  // truck bed, cab block (front) and height limit frames
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(Lm, 0.06, Wm), new THREE.MeshLambertMaterial({color: dark?0x3a3f47:0x9aa3ad}));
+  bed.position.set(Lm/2, -0.03, Wm/2); scene.add(bed);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, Wm), new THREE.MeshLambertMaterial({color:0x2b3440}));
+  cab.position.set(-0.7, 1.2, Wm/2); scene.add(cab);
+  const frame = (h, color) => { const g = new THREE.EdgesGeometry(new THREE.BoxGeometry(Lm, h, Wm)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color})); l.position.set(Lm/2, h/2, Wm/2); scene.add(l); };
+  frame(pk.Hn*s, 0x2e9d6a); if(pk.Hx > pk.Hn + 1) frame(pk.Hx*s, 0xd4a017);
+  // outline of the planned truck body, when the vehicle given is a different size
+  if(planned){ const pl = planned.len*304.8*s, pw = Math.min(planned.wid*304.8*s, Wm), ph = pk.Hn*s;
+    const ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(pl, ph, pw)), new THREE.LineBasicMaterial({color:0x3b82c4}));
+    ln.position.set(pl/2, ph/2, Wm/2); scene.add(ln); }
+  if(pk.limitLen){ const wall = new THREE.Mesh(new THREE.PlaneGeometry(Wm, pk.Hn*s), new THREE.MeshBasicMaterial({color:0x3b82c4, transparent:true, opacity:0.12, side:THREE.DoubleSide}));
+    wall.rotation.y = Math.PI/2; wall.position.set(pk.limitLen*s, pk.Hn*s/2, Wm/2); scene.add(wall); }
+  // boxes, one instanced mesh per item, sorted by height so the slider can cut layers
+  const geo = new THREE.BoxGeometry(1,1,1), m4 = new THREE.Matrix4(), meshes = [];
+  for(const g of pk.groups){
+    const bs = pk.boxes.filter(b=>b.g===g).sort((a,b)=>a.z-b.z); if(!bs.length) continue;
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({color:g.color}), bs.length);
+    bs.forEach((b,i) => { m4.makeScale((b.l-8)*s, (b.h-8)*s, (b.w-8)*s); m4.setPosition((b.x+b.l/2)*s, (b.z+b.h/2)*s, (b.y+b.w/2)*s); mesh.setMatrixAt(i, m4); });
+    mesh.userData.zs = bs.map(b=>b.z); mesh.userData.bs = bs; scene.add(mesh); meshes.push(mesh);
+  }
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  const ctr = new THREE.Vector3(Lm/2, 0.9, Wm/2); controls.target.copy(ctr);
+  const views = { "3d":[Lm*1.25, Lm*0.8, Wm+Lm*1.05], side:[Lm/2, 1.2, Wm+Lm*1.45], top:[Lm/2, Lm*1.6, Wm/2+0.01], back:[Lm+Wm*3.6, 1.8, Wm/2] };
+  const setView = k => {
+    // narrow (phone, portrait) screens: step the camera back so the whole truck is in view
+    const asp = (box.clientWidth || 1) / (box.clientHeight || 1), f = asp < 1.2 ? Math.pow(1.2/asp, 0.85) : 1;
+    const v = views[k]; camera.position.set(ctr.x + (v[0]-ctr.x)*f, ctr.y + (v[1]-ctr.y)*f, ctr.z + (v[2]-ctr.z)*f); controls.update(); };
+  setView("3d");
+  const resize = () => { const w = box.clientWidth, h = box.clientHeight || 400; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(resize); ro.observe(box); resize();
+  // hover = tooltip with the unit's details; click / tap = keep it selected (shown in the side panel too)
+  const tip = document.createElement("div"); tip.id = "vtip"; box.appendChild(tip);
+  const hl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)), new THREE.LineBasicMaterial({color:0xff2d55}));
+  hl.visible = false; scene.add(hl);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let pinned = null, downAt = null;
+  const hitAt = e => {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit && hit.instanceId != null ? hit.object.userData.bs[hit.instanceId] : null;
+  };
+  const info = b => {
+    const g = b.g, d = g.d, r = g.r, mm = v => Math.round(v), ftx = v => (v/304.8).toFixed(2);
+    const rotated = Math.round(b.l) !== Math.round(d.l);
+    const layer = Math.floor(b.z / b.h + 0.01) + 1;
+    return `<b>${esc(r.desc)}</b> ${r.type==="tin" ? '<span class="pill tin">Tin</span>' : ""}<br>
+      Size L×W×H: <b>${mm(d.l)} × ${mm(d.w)} × ${mm(d.h)} mm</b>${rotated ? " (turned 90°)" : ""}<br>
+      <span class="muted">Size from: ${esc(sizeSource(r.party, r.code))}</span><br>
+      Gross weight: <b>${f3(r.kg)} kg</b> per unit<br>
+      In this truck: ${g.placed} of ${r.qty} units · ${f3(r.qty*r.kg/1000)} MT<br>
+      ${r.do && r.do!=="CALC" ? `DO: ${esc(r.do)} · ` : ""}Material: ${esc(showCode(r.code))}<br>
+      Position: ${ftx(b.x)} ft from front (cab), ${ftx(b.y)} ft from left side<br>
+      Bottom at ${mm(b.z)} mm (${ftx(b.z)} ft) · top at ${ftx(b.z+b.h)} ft · ${r.type==="tin" ? `tin layer ${layer}` : `level ≈ ${layer}`}`;
+  };
+  const showBox = b => { if(!b){ hl.visible = false; return; }
+    hl.scale.set(b.l*s, b.h*s, b.w*s); hl.position.set((b.x+b.l/2)*s, (b.z+b.h/2)*s, (b.y+b.w/2)*s); hl.visible = true; };
+  const place = e => { const r = box.getBoundingClientRect(); let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+    tip.style.display = "block"; if(x + tip.offsetWidth > r.width) x = Math.max(4, e.clientX - r.left - tip.offsetWidth - 14);
+    if(y + tip.offsetHeight > r.height) y = Math.max(4, e.clientY - r.top - tip.offsetHeight - 14); tip.style.left = x+"px"; tip.style.top = y+"px"; };
+  let pend = false;
+  renderer.domElement.addEventListener("pointermove", e => {
+    if(pend || e.buttons) return; pend = true;
+    requestAnimationFrame(() => { pend = false; const b = hitAt(e);
+      if(b){ tip.innerHTML = info(b) + (pinned ? "" : `<div class="muted" style="margin-top:4px">Click to keep selected</div>`); place(e); showBox(b); renderer.domElement.style.cursor = "pointer"; }
+      else { renderer.domElement.style.cursor = ""; if(pinned){ tip.style.display = "none"; showBox(pinned); } else { tip.style.display = "none"; showBox(null); } } });
+  });
+  renderer.domElement.addEventListener("pointerleave", () => { tip.style.display = "none"; showBox(pinned); });
+  renderer.domElement.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener("pointerup", e => {
+    if(!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 5) return;   // was a drag, not a click
+    const b = hitAt(e); pinned = b; showBox(b);
+    $("#vsel").innerHTML = b ? `<div class="card" style="margin:0;padding:10px;font-size:12px"><div class="muted small" style="margin-bottom:4px">Selected unit</div>${info(b)}</div>` : "";
+    if(b){ tip.innerHTML = info(b); place(e); } else tip.style.display = "none";
+  });
+  let raf = 0; const loop = () => { raf = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }; loop();
+  // slider
+  const cut = $("#vcut"); const maxMM = Math.max(pk.maxTop, pk.Hn);
+  cut.max = Math.ceil(maxMM); cut.value = cut.max;
+  const applyCut = () => { const v = +cut.value; meshes.forEach(m => { let n = 0; for(const z of m.userData.zs){ if(z < v) n++; else break; } m.count = n; }); $("#vcutlbl").textContent = `${(v/304.8).toFixed(2)} ft (${Math.round(v)} mm)`; };
+  cut.oninput = applyCut; applyCut();
+  // stats + legend
+  const topFt = pk.maxTop/304.8;
+  const limFt = +(pk.Hn/304.8).toFixed(2);
+  const hPill = topFt <= limFt+1e-6 ? `<span class="pill ok">top ${topFt.toFixed(2)} ft (max ${limFt} ft)</span>` : `<span class="pill warn">top ${topFt.toFixed(2)} ft (above ${limFt} ft)</span>`;
+  const T = pk.truck, ftm = mm => (mm/304.8).toFixed(2);
+  $("#vstats").innerHTML = `${f3(L.w)} MT of ${T.pay} MT · ${pk.boxes.length} units placed ${hPill} ${pk.unplaced?`<span class="pill bad">${pk.unplaced} units do not fit</span>`:'<span class="pill ok">all units fit</span>'}`;
+  $("#vlegend").innerHTML = `<div class="muted small" style="margin:10px 0 4px">Body ${T.len} × ${T.wid} ft · loading order: tins first, then heaviest cartons</div>
+    <div class="small" style="margin-bottom:8px">Floor length used <b>${ftm(pk.usedLen)} ft</b> · free <b>${(T.len - pk.usedLen/304.8).toFixed(2)} ft</b><br>
+      Average stack height <b>${ftm(pk.avgH)} ft</b> · top <b>${topFt.toFixed(2)} ft</b><br>
+      ${planned ? `<span class="sw" style="background:#3b82c4"></span>Blue frame = planned ${esc(planned.name)} body` : ""}
+      ${pk.limitLen ? `<br>Blue wall = goods kept within the front ${ftm(pk.limitLen)} ft` : ""}</div>` +
+    pk.groups.map(g => `<div class="lg"><span><span class="sw" style="background:${g.color}"></span>${esc(g.r.desc)}${g.r.type==="tin"?' <span class="pill tin">Tin</span>':""}
+      <span class="muted" style="display:block;font-size:11px;margin-left:18px">${Math.round(g.d.l)}×${Math.round(g.d.w)}×${Math.round(g.d.h)} mm · ${f3(g.r.kg)} kg</span></span>
+      <span style="white-space:nowrap">${g.placed}/${g.r.qty}${g.placed<g.r.qty?' <span class="pill bad">!</span>':""}</span></div>`).join("") +
+    (pk.unplaced ? `<p class="small" style="margin-top:8px"><span class="pill bad">Not everything fits</span> within ${+(pk.Hx/304.8).toFixed(2)} ft with these carton sizes. Check sizes (mm), pick a bigger truck option, or move some cases to another truck.</p>` : "");
+  V = { renderer, ro, raf: () => raf, setView, scene };
+}
+function disposeScene(){
+  const sel = $("#vsel"); if(sel) sel.innerHTML = "";
+  if(V){ cancelAnimationFrame(V.raf()); V.ro.disconnect(); V.renderer.dispose(); V.renderer.domElement.remove(); V = null; }
+}
+function closeViewer(){ disposeScene(); $("#viewer").classList.remove("on"); }
+// vehicle / loading style changes inside the 3D view redraw it straight away
+document.addEventListener("change", e => {
+  if(!VS) return;
+  const id = e.target.id, v = e.target.value;
+  if(id==="vtruck"){ VS.given = v; if(v!=="custom" || (VS.gLen && VS.gWid && VS.gPay)) drawViewer(); else { $("#vcustom").classList.remove("hide"); } }
+  else if(id==="vstyle"){ VS.style = v; drawViewer(); }
+  else if(id==="vlen" || id==="vwid" || id==="vpay"){ VS[{vlen:"gLen",vwid:"gWid",vpay:"gPay"}[id]] = v; if(VS.gLen && VS.gWid && VS.gPay) drawViewer(); }
+});
+document.addEventListener("keydown", e => { if(e.key==="Escape" && V) closeViewer(); });
+
+// Marketing DO number printed on a truck's delivery order: 495 when the DO goes in one truck,
+// 495/1, 495/2 … when it is split over several trucks; trucks carrying two DOs show both (495/2 & 496/1).
+function doNumberFor(P, ti){
+  return P.orders.map(o => {
+    const base = (o.id.match(/(\d+)\s*$/) || [0, o.id])[1];
+    const trucks = P.loads.map((L,i) => L.rows.some(r => r.do===o.id && r.qty>0) ? i : -1).filter(i => i>=0);
+    if(!trucks.includes(ti)) return null;
+    return trucks.length > 1 ? `${base}/${trucks.indexOf(ti)+1}` : base;
+  }).filter(Boolean).join(" & ");
+}
+
+/* ---------- delivery order export (commercial team format, one sheet per truck) ---------- */
+let excelP = null;
+function loadExcelJS(){
+  if(excelP) return excelP;
+  excelP = new Promise((res,rej) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+    s.onload = res; s.onerror = () => { excelP = null; rej(new Error("Could not load the Excel writer. Check the internet connection.")); }; document.head.appendChild(s); });
+  return excelP;
+}
+function doProblems(){
+  const probs = [];
+  for(const P of lastPlans){
+    for(const o of P.orders){ const n = orderCheck(o).rows.filter(r=>r.status==="mismatch"||r.status==="nostd").length; if(n) probs.push(`${o.id}: ${n} weight line(s) not verified`); }
+    P.loads.forEach((L,i) => { const bk = booked[P.key+"|"+i]||{};
+      if(!bk.no) probs.push(`${P.key} truck ${i+1}: vehicle no. missing`);
+      const gt = givenTruck(bk, L);
+      if(gt && L.w > gt.cap + 1e-6) probs.push(`${P.key} truck ${i+1}: given ${gt.name} is ${f3(L.w-gt.cap)} MT too small for this load`);
+      if(gt && givenPack(L, gt, bk).unplaced) probs.push(`${P.key} truck ${i+1}: goods do not fit in given ${gt.name}`);
+      if(!L.truck.verified) probs.push(`${P.key} truck ${i+1}: truck capacity not verified`); });
+  }
+  return probs;
+}
+// ---- export into YOUR delivery order file (Settings → Standing files → Delivery order format) ----
+function tplFind(ws, re, maxRow = 600){
+  let hit = null;
+  ws.eachRow({includeEmpty:false}, (row, rn) => {
+    if(hit || rn > maxRow) return;
+    row.eachCell((c, cn) => { const v = c.value; const s = typeof v === "string" ? v : (v && v.richText) ? v.richText.map(x=>x.text).join("") : "";
+      if(!hit && s && re.test(s)) hit = {row:rn, col:cn, cell:c}; });
+  });
+  return hit;
+}
+function fillTemplateSheet(ws, P, L, ti, bk, today){
+  const g = P.orders, colL = n => { let s = ""; while(n){ const m = (n-1)%26; s = String.fromCharCode(65+m) + s; n = Math.floor((n-1)/26); } return s; };
+  const right = (h, val, off = 1) => { if(h) ws.getCell(h.row, h.col + off).value = val; };
+  // header
+  right(tplFind(ws, /^\s*Date\s*:/i), today);
+  const ship = tplFind(ws, /SHIPMENT\s*NO/i); if(ship) ship.cell.value = "SHIPMENT NO : " + (bk.shipment || "");
+  right(tplFind(ws, /LOGISTICS\s*Do\s*No/i), bk.logDo || "");
+  const mk = tplFind(ws, /MA?RKE?TI?NG\s*D/i);   // MRKTNG / MARKETNG / MARKETING D0
+  if(mk){ const n = doNumberFor(P, ti); right(mk, /^\d+$/.test(n) ? Number(n) : n); right(mk, Math.round(L.w*1000)/1000, 2); }
+  right(tplFind(ws, /^\s*Truck\s*#/i), bk.no || "");
+  // item table: between the COMMODITY header and the TIN & CRTN QTY row
+  const hdr = tplFind(ws, /^\s*COMMODITY\s*$/i), tot0 = tplFind(ws, /TIN\s*&\s*CRTN/i);
+  if(!hdr || !tot0) throw new Error("Delivery order format: could not find the COMMODITY header or the 'TIN & CRTN QTY' row.");
+  const cols = {};
+  ws.getRow(hdr.row).eachCell((c, cn) => { const v = String(c.value || "").toUpperCase();
+    if(/BILL/.test(v)) cols.bill = cn; else if(/DELIVERY|DELY/.test(v)) cols.at = cn; else if(/DEPOT|PARTY/.test(v)) cols.kind = cn;
+    else if(/COMMODITY/.test(v)) cols.desc = cn; else if(/STO/.test(v)) cols.sto = cn; else if(/QTY/.test(v)) cols.qty = cn; else if(/RATE/.test(v)) cols.rate = cn; });
+  const start = hdr.row + 1, tN = tot0.row - start;
+  if(tN < 1) throw new Error("Delivery order format: no item rows between the header and 'TIN & CRTN QTY'.");
+  // free the merged party cells of the item area, then make the item area exactly as long as this truck's list
+  (ws.model.merges || []).slice().forEach(m => { const nums = m.match(/\d+/g); if(nums && +nums[0] >= start && +nums[1] < tot0.row) ws.unMergeCells(m); });
+  const lines = [];
+  for(const o of g){ const rows = L.rows.filter(x => x.do===o.id && x.qty>0); const pos = new Map(o.lines.map((ln,i)=>[ln.code,i]));
+    rows.sort((a,b)=>pos.get(a.code)-pos.get(b.code)); rows.forEach((x,k) => lines.push({x, o, first:k===0, n:rows.length})); }
+  const n = Math.max(1, lines.length), delta = n - tN;
+  if(delta > 0) ws.duplicateRow(start + tN - 1, delta, true);
+  else if(delta < 0) ws.spliceRows(start + n, -delta);
+  const num = v => (v===""||v==null) ? null : (isNaN(Number(v)) ? v : Number(v));
+  lines.forEach(({x, o, first}, i) => {
+    const r = start + i, set = (c, v) => { if(c) ws.getCell(r, c).value = v; };
+    set(cols.bill, first ? o.partyName : null); set(cols.at, first ? o.at : null); set(cols.kind, first ? o.kind : null);
+    set(cols.desc, x.desc); set(cols.sto, num(x.sto)); set(cols.qty, x.qty); set(cols.rate, num(x.rate));
+  });
+  let r0 = start; for(const o of g){ const k = lines.filter(l => l.o===o).length; if(k > 1) [cols.bill, cols.at, cols.kind].forEach(c => { if(c) ws.mergeCells(r0, c, r0+k-1, c); }); r0 += k; }
+  // totals
+  const qty = lines.reduce((s,l)=>s+l.x.qty, 0), last = start + n - 1, Q = colL(cols.qty || 7);
+  const tot = tplFind(ws, /TIN\s*&\s*CRTN/i);
+  if(tot){ ws.getCell(`${Q}${tot.row}`).value = {formula:`SUM(${Q}${start}:${Q}${last})`, result: qty};
+    const hc = ws.getCell(`${colL((cols.qty||7)+1)}${tot.row}`); if(hc.value && hc.value.formula) hc.value = {formula:`SUM(${colL((cols.qty||7)+1)}${hdr.row}:${colL((cols.qty||7)+1)}${last})`, result:0}; }
+  const tl = tplFind(ws, /TOTAL\s*load/i);
+  if(tl && tot) ws.getCell(`${Q}${tl.row}`).value = {formula:`SUM(${Q}${tot.row}:${Q}${tl.row-1})`, result: qty};
+  // footer
+  const rate = M.rates[g[0].at];
+  right(tplFind(ws, /Tr(a)?nsp(o)?rt\s*Name/i), bk.transporter || "");
+  right(tplFind(ws, /NAME OF PERSON/i), bk.person ?? g[0].contactName ?? "");
+  right(tplFind(ws, /Drivers?\s*Name/i), bk.driver || "");
+  right(tplFind(ws, /CONTACT\s*MOBILE/i), bk.personMob ?? g[0].contactMob ?? "");
+  right(tplFind(ws, /Lic\s*#/i), bk.lic || "");
+  right(tplFind(ws, /L\s*\/\s*R\s*#/i), bk.lr || "");
+  right(tplFind(ws, /^\s*Mobile\s*#/i), bk.driverMob || "");
+  right(tplFind(ws, /RATE\s*\/\s*TON/i), rate ? `${rate}/-` : "");
+  // print area follows the longer / shorter item list
+  const pa = String(ws.pageSetup.printArea || "").replace(/^.*!/, "").replace(/\$/g, "").match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/);
+  if(pa) ws.pageSetup.printArea = `${pa[1]}${pa[2]}:${pa[3]}${+pa[4] + delta}`;
+}
+async function buildDOFromTemplate(){
+  await loadExcelJS();
+  const buf = b64ToAb(M.doTpl.b64), out = new ExcelJS.Workbook(), used = new Set();
+  const today = new Date(); today.setHours(0,0,0,0);
+  for(const P of lastPlans) for(let ti = 0; ti < P.loads.length; ti++){
+    const t = new ExcelJS.Workbook(); await t.xlsx.load(buf.slice(0));
+    const ws = t.worksheets[0];
+    fillTemplateSheet(ws, P, P.loads[ti], ti, booked[P.key+"|"+ti] || {}, today);
+    let name = `${P.key} T${ti+1}`.replace(/[\\\/?*\[\]:]/g,"-").slice(0,31); while(used.has(name)) name = name.slice(0,27)+"_"+used.size; used.add(name);
+    const model = ws.model; model.name = name; model.mergeCells = model.merges;   // the model setter reads merges from "mergeCells"
+    const nws = out.addWorksheet(name); nws.model = model; nws.name = name;
+  }
+  return out;
+}
+async function buildDOWorkbook(){
+  if(M.doTpl && M.doTpl.b64) return buildDOFromTemplate();
+  await loadExcelJS();
+  const wb = new ExcelJS.Workbook(), D = M.doSet, today = new Date(); today.setHours(0,0,0,0);
+  const thin = {style:"thin"}, all = {top:thin, left:thin, bottom:thin, right:thin};
+  const red = {name:"Calibri", size:11, bold:true, color:{argb:"FFFF0000"}};
+  const yellow = {type:"pattern", pattern:"solid", fgColor:{argb:"FFFFFF99"}};
+  const used = new Set();
+  for(const P of lastPlans) P.loads.forEach((L,ti) => {
+    const bk = booked[P.key+"|"+ti] || {}, g = P.orders;
+    let name = `${P.key} T${ti+1}`.replace(/[\\\/?*\[\]:]/g,"-").slice(0,31); while(used.has(name)) name = name.slice(0,27)+"_"+used.size; used.add(name);
+    const ws = wb.addWorksheet(name, {pageSetup:{paperSize:9, orientation:"portrait", fitToPage:true, fitToWidth:1, fitToHeight:0}});
+    [11.3,19.6,20.1,20.3,54.9,17,9,7.4,9,9.1].forEach((w,i) => ws.getColumn(i+1).width = w);
+    const set = (addr, val, font={}, al) => { const c = ws.getCell(addr); c.value = val; c.font = {name:"Arial", size:10, ...font}; if(al) c.alignment = al; return c; };
+    ws.mergeCells("B1:G1"); set("B1", D.company, {bold:true}, {horizontal:"center", vertical:"middle"});
+    ws.mergeCells("B2:G2"); set("B2", D.subtitle, {bold:true, name:"Calibri"}, {horizontal:"center", vertical:"middle"});
+    ws.mergeCells("B3:F3"); set("B3", D.title, {bold:true, size:14}, {horizontal:"center", vertical:"middle"});
+    set("B4","Ref  :",{bold:true},{horizontal:"right"}); set("C4", D.ref, {name:"Calibri"});
+    set("B5","Date  :",{},{horizontal:"right"}); set("C5", today, {bold:true, name:"Calibri"}, {horizontal:"left"}).numFmt = "dd-mmm-yyyy ddd";
+    set("E5","SHIPMENT NO : " + (bk.shipment||""), {bold:true});
+    set("B6","From   :",{},{horizontal:"right"}); set("C6", D.from, {name:"Calibri"});
+    set("B7","LOGISTICS Do No  :",{name:"Calibri"},{horizontal:"right"}); set("C7", bk.logDo||"", {bold:true, size:8}, {vertical:"middle"});
+    set("B8","MRKTNG D0 :",{},{horizontal:"right"});
+    const mk = doNumberFor(P, ti);
+    set("C8", /^\d+$/.test(mk) ? Number(mk) : mk, {bold:true, size:14}, {horizontal:"left", vertical:"middle"});
+    set("D8", Math.round(L.w*1000)/1000, {bold:true, size:16}, {horizontal:"right", vertical:"middle"}).numFmt = "0.00";
+    set("E8","MT",{bold:true, size:16},{vertical:"middle"});
+    set("B9","          Kind Attn : " + (D.attn||""));
+    set("B10","                            You are requested to deliver the undermentioned goods to the said party as per details given under.");
+    set("B11","Truck # ",{bold:true, size:14}); set("C11", bk.no||"", {bold:true, size:16}); set("E11","FROM " + D.plant, {bold:true, size:20}, {horizontal:"center", vertical:"middle"});
+    ws.getRow(11).height = 20.25; ws.getRow(12).height = 16.5;
+    ["BILL TO","DELIVERY AT","DEPOT / PARTY","COMMODITY","STO NO.","UNIT QTY","","RATE"].forEach((h,i) => set(String.fromCharCode(66+i)+"12", h, {name:"Arial Narrow", size:9}, {horizontal:"center", vertical:"middle"}));
+    let r = 13; const first = r;
+    for(const o of g){
+      const rows = L.rows.filter(x=>x.do===o.id); if(!rows.length) continue;
+      const pos = new Map(o.lines.map((ln,i)=>[ln.code,i])); rows.sort((a,b)=>pos.get(a.code)-pos.get(b.code));
+      const s = r;
+      for(const x of rows){
+        const num = v => (v===""||v==null) ? "" : (isNaN(Number(v)) ? v : Number(v));
+        const vals = {E:x.desc, F:num(x.sto), G:x.qty, H:null, I:num(x.rate)};
+        for(const col of ["B","C","D","E","F","G","H","I"]){ const c = ws.getCell(col+r); if(col in vals) c.value = vals[col];
+          c.font = red; c.fill = yellow; c.border = all; c.alignment = {horizontal: col==="E" ? "left" : "center", vertical:"middle", wrapText: col<"E"}; }
+        ws.getRow(r).height = 15; r++;
+      }
+      ws.getCell("B"+s).value = o.partyName; ws.getCell("C"+s).value = o.at; ws.getCell("D"+s).value = o.kind;
+      if(r-1 > s){ ws.mergeCells(`B${s}:B${r-1}`); ws.mergeCells(`C${s}:C${r-1}`); ws.mergeCells(`D${s}:D${r-1}`); }
+    }
+    const last = r-1, qty = L.rows.reduce((a,x)=>a+x.qty,0);
+    set("F"+r,"TIN & CRTN QTY",{...red},{horizontal:"right", vertical:"middle"}); set("G"+r,{formula:`SUM(G${first}:G${last})`, result:qty},{...red},{horizontal:"center", vertical:"middle"});
+    const tq = r++;
+    set("F"+r,"EMPTY CARTONS",{bold:true},{horizontal:"right"}); r++;
+    set("F"+r,"Bill paper",{bold:true},{horizontal:"right"}); r++;
+    set("F"+r,"TOTAL load",{bold:true},{horizontal:"center"}); set("G"+r,{formula:`SUM(G${tq}:G${r-1})`, result:qty},{bold:true},{horizontal:"center"}); r += 2;
+    const person = bk.person ?? g[0].contactName, pmob = bk.personMob ?? g[0].contactMob, rate = M.rates[g[0].at];
+    [["Trnsprt Name", bk.transporter, "NAME OF PERSON DEPOT/PARTY  : ", person], ["Drivers Name", bk.driver, "CONTACT MOBILE #   :  ", pmob],
+     ["Lic # / RTO", bk.lic], ["L/R #", bk.lr], ["Mobile #", bk.driverMob], ["RATE / UNIT QTY", "N.A."], ["RATE / TON", rate ? `${rate}/-` : ""]]
+      .forEach(([a,b,c,d]) => { set("B"+r, a, {bold:true}); set("C"+r, b||"", {bold:true}, {horizontal:"left"}); if(c){ set("E"+r, c, {bold:true}, {horizontal:"right"}); set("F"+r, d||"", {bold:true}, {horizontal:"left"}); } r++; });
+    r++; set("C"+r, "Authorized signatory"); r += 3;
+    set("C"+r, "Marketing : " + (D.marketing||"")); r++; set("C"+r, "Logistics : " + (D.logistics||""));
+    ws.pageSetup.printArea = `B1:I${r}`;
+  });
+  return wb;
+}
+async function exportDO(){
+  if(!lastPlans.length){ alert("Nothing to export yet."); return; }
+  const probs = doProblems();
+  if(probs.length && !confirm("Before exporting, please note:\n• " + probs.join("\n• ") + "\n\nExport anyway?")) return;
+  let wb; try{ wb = await buildDOWorkbook(); }catch(e){ alert(e.message); return; }
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([buf], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  a.download = ("Delivery order " + lastPlans.map(p=>p.key).join(" ")).replace(/[^\w .+-]/g,"") + ".xlsx"; a.click();
+}
+
+function exportPlan(){
+  if(!lastPlans.length || !window.XLSX){ alert("Nothing to export yet."); return; }
+  const rows = [["Plan","Destination","Truck #","Truck type","Payload MT","Truck load MT","Est. height ft","DO","Material","Commodity","Position","Qty","MT"]];
+  for(const P of lastPlans) P.loads.forEach((L,i)=> L.rows.forEach(r => rows.push([P.key, P.dest.join(", "), i+1, L.truck.name, L.truck.pay, +f3(L.w), +f2(L.space.hFt), r.do, r.code, r.desc, r.type==="tin"?"Bottom (tin)":"On top", r.qty, +f3(r.qty*r.kg/1000)])));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Vehicle plan");
+  XLSX.writeFile(wb, "vehicle-plan-" + lastPlans.map(p=>p.key).join("_").replace(/[^\w+-]/g,"") + ".xlsx");
+}
+
+// light / dark switch (remembered in this browser)
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+document.getElementById("themeBtn").onclick = () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try{ localStorage.setItem("gal-theme", next); }catch(e){}
+};
+window.GAL = { contactOf, myCombo, comboOn, comboOpen, comboTrucks, parseSpec, loadSpec, bestSpec, sizeSource, get calcPlans(){return calcPlans;}, get VS(){return VS;}, buildDOWorkbook, doProblems, get booked(){return booked;}, lineVer, packTruck, openViewer, setUnitKg, parseAOA, loadOrders, parseStd, loadStd, bestStd, orderCheck, salesMessage, get orders(){return orders;}, buildPlan, allocate, combos, get M(){return M;}, get plans(){return lastPlans;} };
+render();
+</script>
+</body>
+</html>
