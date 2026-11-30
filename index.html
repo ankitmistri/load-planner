@@ -172,6 +172,235 @@ td.r,th.r{text-align:right}
   .vbox{border-radius:0;grid-template-columns:1fr;grid-template-rows:auto 55vh auto}
   .vside{border-left:0;border-top:1px solid var(--line)}
 }
+
+.help-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line2);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: help;
+  vertical-align: middle;
+  margin-left: 3px;
+  transition: background .15s, color .15s;
+  line-height: 1;
+}
+.help-tip:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.dim-input-grp {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+
+/* ===== Tour Modal ===== */
+#tourOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 10, 24, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: fadeIn 0.2s ease;
+}
+#tourOverlay.open {
+  display: flex;
+}
+#tourModal {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  max-width: 520px;
+  width: 100%;
+  box-shadow: 0 30px 80px -15px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tour-hdr {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--card)), var(--card));
+}
+.tour-body {
+  padding: 24px 22px;
+  min-height: 200px;
+}
+.tour-step {
+  display: none;
+}
+.tour-step.active {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+.tour-step-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.tour-step-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.tour-step-desc {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+.tour-step-tip {
+  font-size: 12px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg2));
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tour-ftr {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tour-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tour-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line2);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tour-dot.active {
+  width: 22px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+
+/* ===== Right Slide-Out Drawer ===== */
+#drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 10, 24, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 90;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+#drawerBackdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+#guideDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 440px;
+  max-width: 92vw;
+  background: var(--card);
+  border-left: 1px solid var(--line);
+  z-index: 95;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.4);
+}
+#guideDrawer.open {
+  transform: translateX(0);
+}
+.drawer-hdr {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--card)), var(--card));
+}
+.drawer-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drawer-card {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.drawer-card h4 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.drawer-card p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.drawer-card p:last-child {
+  margin-bottom: 0;
+}
+.drawer-ftr {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg2);
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ===== print ===== */
 @media print{
   header,nav,.noprint,.themebtn{display:none!important}
@@ -193,6 +422,7 @@ td.r,th.r{text-align:right}
     <button data-tab="trucks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Trucks &amp; freight</button>
     <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings &amp; backup</button>
   </nav>
+  <button id="btnOpenGuide" class="btn tiny" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;margin-right:6px;gap:5px;font-size:12px;padding:5px 10px" title="Show latest updates and feature guide">💡 What's New &amp; Guide</button>
   <button class="themebtn" id="themeBtn" title="Switch light / dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </header>
 <main>
@@ -204,6 +434,142 @@ td.r,th.r{text-align:right}
 </main>
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept=".xlsx,.xls,.csv,image/*" multiple class="hide">
+
+<!-- Tour Modal (first-time walkthrough with blurred background) -->
+<div id="tourOverlay" class="noprint">
+  <div id="tourModal">
+    <div class="tour-hdr">
+      <div class="row" style="gap:8px;align-items:center">
+        <span style="font-size:18px">💡</span>
+        <b style="font-size:15px;color:var(--accent)">Feature Guide &amp; Quick Tour</b>
+        <span class="pill ok" style="font-size:11px" id="tourStepBadge">Step 1 of 4</span>
+      </div>
+      <button class="btn sec tiny" id="tourCloseBtn" style="padding:4px 8px" title="Close &amp; skip tour">✕</button>
+    </div>
+    <div class="tour-body">
+      <!-- Step 0 -->
+      <div class="tour-step active" data-step="0">
+        <div class="tour-step-icon">💾</div>
+        <div class="tour-step-title">1. Formats &amp; Standing Files Permanently Saved</div>
+        <div class="tour-step-desc">
+          All standard reference files — <b>Commercial Delivery Order Template</b> (<code>SID DO 44</code>), <b>QC Standard Gross Weights</b> (133 items), and <b>Carton Specifications</b> (24 sizes) — are permanently built-in.
+        </div>
+        <div class="tour-step-tip">
+          <span>⚡</span> <b>Just drop your sales DO file</b> (Excel or screenshot) on the Plan page to begin immediately!
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div class="tour-step" data-step="1">
+        <div class="tour-step-icon">⚖️</div>
+        <div class="tour-step-title">2. Instant QC Gross Weight Verification</div>
+        <div class="tour-step-desc">
+          Every line in your DO is verified against QC standard gross weights. If there are any weight differences exceeding tolerance, the system flags them and generates a <b>"Copy message for sales"</b> button to clarify with the sales team with one click.
+        </div>
+        <div class="tour-step-tip">
+          <span>📋</span> Standard gross weights can be fine-tuned or overridden anytime.
+        </div>
+      </div>
+      <!-- Step 2 -->
+      <div class="tour-step" data-step="2">
+        <div class="tour-step-icon">📦</div>
+        <div class="tour-step-title">3. Manually Change Item Sizes Anytime</div>
+        <div class="tour-step-desc">
+          When an item's carton size is auto-matched from carton specs or estimated, you can now <b>directly edit Length × Width × Height (in mm)</b> in the order lines table, or pick from the carton spec dropdown.
+        </div>
+        <div class="tour-step-tip">
+          <span>🔒</span> Manual edits are saved permanently and locked from auto-matching. You can also adjust sizes directly inside the 3D viewer!
+        </div>
+      </div>
+      <!-- Step 3 -->
+      <div class="tour-step" data-step="3">
+        <div class="tour-step-icon">🚛</div>
+        <div class="tour-step-title">4. Optimal Truck Stacking &amp; 3D Visualizer</div>
+        <div class="tour-step-desc">
+          The tool automatically calculates the fewest trucks (22, 25, 27, 30 ft open-body) with heavy tins on the floor. Open the <b>3D stacking view</b> to rotate, cut layers, and inspect unit placement before exporting formatted Excel delivery orders.
+        </div>
+        <div class="tour-step-tip">
+          <span>✨</span> Export formats generate one clean sheet per truck with all commercial headers and totals.
+        </div>
+      </div>
+    </div>
+    <div class="tour-ftr">
+      <div class="tour-dots">
+        <span class="tour-dot active" data-dot="0"></span>
+        <span class="tour-dot" data-dot="1"></span>
+        <span class="tour-dot" data-dot="2"></span>
+        <span class="tour-dot" data-dot="3"></span>
+      </div>
+      <div class="row" style="gap:8px">
+        <button class="btn sec tiny" id="tourSkipBtn">Skip</button>
+        <button class="btn sec tiny" id="tourPrevBtn" disabled>Back</button>
+        <button class="btn tiny" id="tourNextBtn">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide-Out Right Drawer -->
+<div id="drawerBackdrop" class="noprint"></div>
+<div id="guideDrawer" class="noprint">
+  <div class="drawer-hdr">
+    <div>
+      <b style="font-size:15px;display:flex;align-items:center;gap:6px"><span>💡</span> What's New &amp; Guide</b>
+      <small class="muted" style="font-size:11.5px">Gokul Agri International · Load Planner v5.0</small>
+    </div>
+    <button class="btn sec tiny" id="drawerCloseBtn" style="padding:4px 8px" title="Close drawer">✕</button>
+  </div>
+  <div class="drawer-body">
+    <button class="btn" id="tourReplayBtn" style="width:100%;gap:8px">
+      <span>▶</span> Replay Quick Walkthrough Tour
+    </button>
+
+    <div class="drawer-card">
+      <h4><span>📦</span> Manually Changing Item Sizes</h4>
+      <p>If an item's carton size was auto-matched or estimated, you can now change it directly:</p>
+      <ul style="margin:4px 0 8px 18px;padding:0;color:var(--muted);line-height:1.6">
+        <li><b>In the Plan Table:</b> Under each order's <i>Show lines</i>, edit L×W×H in mm or pick from the carton spec dropdown.</li>
+        <li><b>In the 3D Viewer:</b> Click any carton in the 3D view to inspect its position and edit its dimensions using the <i>✏️ Manually change size</i> box.</li>
+        <li><b>Products &amp; Weights:</b> Edit dimensions or pick specs across all products in master view.</li>
+      </ul>
+      <p>Manual edits are marked <span class="pill ok">manual ✓</span> and locked from auto-matching.</p>
+    </div>
+
+    <div class="drawer-card">
+      <h4><span>💾</span> Preloaded Formats &amp; Standing Files</h4>
+      <p>All reference formats are permanently built-in:</p>
+      <ul style="margin:4px 0 8px 18px;padding:0;color:var(--muted);line-height:1.6">
+        <li><b>Commercial DO Template:</b> <code>SID DO 44 ( GAIL - RAJKOT ).xlsx</code></li>
+        <li><b>QC Gross Weights:</b> 133 items from <code>QC NEW Std GROSS Weight 2025 OK.xlsx</code></li>
+        <li><b>Carton Specs:</b> 24 sizes from <code>NEW CARTON SOECIFICTION 2026.xlsx</code></li>
+      </ul>
+      <p>You never have to re-upload templates — just drag and drop your sales DO file(s)!</p>
+    </div>
+
+    <div class="drawer-card">
+      <h4><span>🏷️</span> Status Badges Explained</h4>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+        <div><span class="pill ok">manual ✓</span> <span class="small muted">Size typed by you (locked from auto-matching).</span></div>
+        <div><span class="pill warn">auto-matched ⚡</span> <span class="small muted">Picked from carton spec by oil type, pack &amp; container.</span></div>
+        <div><span class="pill ok">from spec ✓</span> <span class="small muted">Explicitly selected from carton specifications.</span></div>
+        <div><span class="pill warn">estimate</span> <span class="small muted">Standard estimate (enter real size in mm).</span></div>
+        <div><span class="pill warn">party size</span> <span class="small muted">Custom size for that specific customer/depot.</span></div>
+      </div>
+    </div>
+
+    <div class="drawer-card">
+      <h4><span>⚡</span> Pro Tips &amp; Shortcuts</h4>
+      <ul style="margin:4px 0 0 18px;padding:0;color:var(--muted);line-height:1.6">
+        <li><b>Ctrl+V:</b> Paste a DO screenshot directly from your clipboard to extract lines via OCR.</li>
+        <li><b>3D Height Slider:</b> Drag the height slider in the 3D viewer to inspect the truck load layer by layer.</li>
+        <li><b>Transporter Vehicles:</b> If the transporter provides a different truck size than planned, select it under <i>Vehicle given by transporter</i> to compare.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="drawer-ftr">
+    <button class="btn sec" id="drawerCloseBtn2">Close</button>
+  </div>
+</div>
+
 <div id="viewer" class="noprint">
   <div class="vbox">
     <div class="vhead">
@@ -237,6 +603,79 @@ td.r,th.r{text-align:right}
 
 <script>
 "use strict";
+/* ---------- built-in standing files (QC weights, carton specs, DO template) ---------- */
+const BUILTIN_STD = [{"name":"COTTON SEED REF. 15KG TIN (VIVAAN)","net":15000,"kg":15.95125},{"name":"COTTON SEED REF. 15LTR TIN (VIVAAN)","net":13650,"kg":14.60125},{"name":"COTTON SEED REF. 15KG TIN-GOKUL NEW","net":15000,"kg":15.95125},{"name":"COTTON SEED REF. 15LTR TIN-GOKUL","net":13650,"kg":14.60125},{"name":"COT BLENDED REF OIL 15KG TIN (ROZANA PLUS)","net":15000,"kg":15.95125},{"name":"COT BLENDED OIL 15LTR TIN (ROZANA PLUS)","net":13650,"kg":14.60125},{"name":"COTTON SEED REF. 15KG TIN (PM-POSHAN)","net":15000,"kg":15.947},{"name":"COTTON SEED REF. 15KG TIN ADV. GOKUL-OLD","net":15000,"kg":15.906},{"name":"COT BLENDED 15KG TIN (ROZANA PLUS) - OLD","net":15000,"kg":15.906},{"name":"COTTON SEED REF. 4X5LTR JAR (VIVAAN)","net":18200,"kg":19.7842},{"name":"COTTON SEED REF. 8X2LTR JAR (VIVAAN)","net":14560,"kg":16.2297},{"name":"COTTON SEED REF. 4X5LTR JAR - GOKUL","net":18200,"kg":19.7842},{"name":"COTTON SEED REF. 8X2LTR JAR GOKUL","net":14560,"kg":16.2697},{"name":"COT BLENDED REF OIL 4X5L JAR (ROZANA PLUS)","net":18200,"kg":19.7842},{"name":"COTTON SEED REF. 12X1LTR BOTTLE (VIVAAN)","net":10920,"kg":11.569},{"name":"COTTON SEED REF. 12X1LTR BOTTLE - GOKUL","net":10920,"kg":11.569},{"name":"COTTON SEED REF. 24X500ML BOTTLE (VIVAAN)","net":10920,"kg":11.68304},{"name":"COTTON SEED REF. 24X500ML BOTTLE - GOKUL","net":10920,"kg":11.68304},{"name":"COTTON SEED REF. 12X1LTR POUCH-GOKUL","net":10920,"kg":11.456},{"name":"COTTON SEED REF. 12X1LTR POUCH (VIVAAN)","net":10920,"kg":11.456},{"name":"COT BLENDED REF OIL 12X1L POUCH (ROZANA PLUS)","net":10920,"kg":11.456},{"name":"SOYA. REF. 15KG TIN (GOKUL PRIME)","net":15000,"kg":15.95125},{"name":"SOYA. REF. 15KG TIN GOKUL-PRINTED","net":15000,"kg":15.95125},{"name":"SOYA. REF. 15LTR TIN (GOKUL PRIME)-LD","net":13500,"kg":14.45125},{"name":"SOYA REF 13KG TIN GOKUL ECOPACK","net":13000,"kg":13.95125},{"name":"SOYA REF 13.050KG TIN GOKUL ECOPACK","net":13050,"kg":14.00125},{"name":"SOYA REF 12.500KG TIN GOKUL ECOPACK","net":12500,"kg":13.45125},{"name":"SOYA REF 12KG TIN GOKUL ECOPACK","net":12000,"kg":12.95125},{"name":"SOYA. REF. 15KG TIN (ROZANA OLD)","net":15000,"kg":15.906},{"name":"SOYA. REF 4X5LTR JAR (GOKUL PRIME)-LD","net":18000,"kg":19.5902},{"name":"SOYA. REF 8X2LTR JAR (GOKUL PRIME)-LD","net":14400,"kg":16.0697},{"name":"SOYA. REF 4 X 4.250KG JAR GOKUL-ECOPACK","net":17000,"kg":18.5842},{"name":"SOYA. REF 8 X 1.700KG JAR GOKUL-ECOPACK","net":13600,"kg":15.2697},{"name":"SOYA. REF 4 X 4KG JAR GOKUL-ECOPACK","net":16000,"kg":17.5842},{"name":"SOYA. REF 8 X 1.600KG JAR GOKUL-ECOPACK","net":12800,"kg":14.4697},{"name":"SOYA. REF. 15LTR JAR - GOKUL PRIME LD","net":13500,"kg":14.3943},{"name":"SOYA. REF. 13KG JAR GOKUL-ECOPACK","net":13000,"kg":13.8973},{"name":"SOYA. REF. 13.050KG JAR GOKUL-ECOPACK","net":13050,"kg":13.9473},{"name":"SOYA. REF. 12X1LTR BOTTLE (GOKUL PRIME)-LD","net":10800,"kg":11.449},{"name":"SOYA. REF. 24X500ML BOTTLE (GOKUL PRIME)-LD","net":10800,"kg":11.56304},{"name":"SOYA. REF. 60X200ML BOTTLE (GOKUL PRIME)-LD","net":10800,"kg":11.8376},{"name":"SOYA. REF. 12X850GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":10.849},{"name":"SOYA. REF. 24X425GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":10.96304},{"name":"SOYA. REF. 60X170GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":11.2426},{"name":"SOYA. REF. 12X800GM BOTTLE GOKUL-ECOPACK","net":9600,"kg":10.249},{"name":"SOYA. REF. 24X400GM BOTTLE GOKUL-ECOPACK","net":9600,"kg":10.36304},{"name":"SOYA. REF. 12X1LTR POUCH (GOKUL PRIME)-LD","net":10800,"kg":11.336},{"name":"SOYA REF. 12X1LTR POUCH (GOKUL PRIME)-HP Tender","net":10920,"kg":11.456},{"name":"SOYA. REF 12 X 0.870KG POUCH GOKUL ECOPACK","net":10440,"kg":10.976},{"name":"SOYA. REF 12 X 0.850KG POUCH GOKUL ECOPACK","net":10200,"kg":10.736},{"name":"SOYA. REF 12 X 0.800KG POUCH GOKUL ECOPACK","net":9600,"kg":10.136},{"name":"SOYA. REF. 24X500ML POUCH (GOKUL PRIME)-LD","net":10800,"kg":11.387},{"name":"SOYA. REF. 24X0.435KG POUCH GOKUL-ECOPACK","net":10440,"kg":11.027},{"name":"SOYA. REF. 24X0.425KG POUCH GOKUL-ECOPACK","net":10200,"kg":10.787},{"name":"PALMOLIEN 15KG TIN (GOKUL GOLD)","net":15000,"kg":15.95125},{"name":"PALMOLIEN 15LTR TIN (GOKUL GOLD)","net":13395,"kg":14.34625},{"name":"PALMOLIEN 15KG TIN (ROZANA OLD)","net":15000,"kg":15.906},{"name":"PALMOLIEN 12.450KG TIN GOKUL","net":12450,"kg":13.40125},{"name":"PALMOLIEN 13.050KG TIN GOKUL-ECOPACK","net":13050,"kg":14.00125},{"name":"PALMOLIEN 13KG TIN GOKUL-ECOPACK","net":13000,"kg":13.95125},{"name":"PALMOLIEN 14.700KG TIN GOKUL-ECOPACK","net":14700,"kg":15.65125},{"name":"PALM REF. 15KG TIN (GOKUL NEW)","net":15000,"kg":15.942},{"name":"PALMOLIEN 10X1 LTR POUCH (GOKUL GOLD)-LD","net":8930,"kg":9.365},{"name":"PALMOLIEN 10X0.870KG POUCH-GOKUL ECOPACK","net":8700,"kg":9.135},{"name":"PALMOLIEN 10X0.850KG POUCH-GOKUL ECOPACK","net":8500,"kg":8.935},{"name":"PALMOLIEN 10X0.800KG POUCH-GOKUL ECOPACK","net":8000,"kg":8.435},{"name":"PALMOLIEN 10X0.720KG POUCH-GOKUL ECOPACK","net":7200,"kg":7.635},{"name":"MEO 15KG TIN (GOKUL)","net":15000,"kg":15.939},{"name":"MEO 15LTR TIN GOKUL (13.650KG)","net":13650,"kg":14.589},{"name":"MEO 15KG TIN (ROZANA OLD)","net":15000,"kg":15.906},{"name":"MEO 12X1LTR POUCH (GOKUL) - HP Tender","net":10920,"kg":11.456},{"name":"MEO 12X1LTR POUCH (GOKUL)","net":10920,"kg":11.456},{"name":"MEO 24X500ML POUCH (GOKUL)","net":10920,"kg":11.506},{"name":"MEO 12X1LTR BOTTLE (GOKUL)-ROUND","net":10920,"kg":11.569},{"name":"MEO 24X500ML BOTTLE (GOKUL)-ROUND","net":10920,"kg":11.6618},{"name":"MEO 60X200ML BOTTLE (GOKUL)-SQ","net":10920,"kg":11.857},{"name":"MEO 12X850GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":10.849},{"name":"MEO 24X425GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":10.9468},{"name":"MEO 4X5LTR JAR (GOKUL)","net":18200,"kg":19.7842},{"name":"MEO 8X2LTR JAR (GOKUL)","net":14560,"kg":16.2297},{"name":"KGMO 15KG TIN (GOKUL NEW)","net":15000,"kg":15.939},{"name":"KGMO 15LTR TIN GOKUL","net":13650,"kg":14.589},{"name":"KGMO 12X1LTR POUCH (GOKUL)","net":10920,"kg":11.456},{"name":"KGMO 24X500ML POUCH (GOKUL)","net":10920,"kg":11.506},{"name":"KGMO 12X1LTR POUCH (HP TENDER)","net":10920,"kg":11.456},{"name":"KGMO 12X1LTR BOTTLE GOKUL-ROUND","net":10920,"kg":11.569},{"name":"KGMO 24X500ML BOTTLE GOKUL-ROUND","net":10920,"kg":11.6618},{"name":"KGMO 60X200ML BOTTLE (GOKUL)","net":10920,"kg":11.857},{"name":"KGMO 4X5LTR JAR (GOKUL)","net":18200,"kg":19.7842},{"name":"KGMO 8X2LTR JAR (GOKUL)","net":14560,"kg":16.2297},{"name":"GROUNDNUT FILTERED OIL 15KG TIN - GOKUL","net":15000,"kg":16.24625},{"name":"GROUNDNUT FILTERED OIL 15LTR TIN - GOKUL","net":13650,"kg":14.89625},{"name":"GROUNDNUT FILTERED 5LTR JAR GOKUL-EACH","net":4550,"kg":4.77905},{"name":"GROUNDNUT DOU FILTERED 4X5LTR JAR (GOKUL)","net":18200,"kg":19.7842},{"name":"GROUNDNUT DOU FILTERED 8X2LTR JAR (GOKUL)","net":14560,"kg":16.2297},{"name":"GROUNDNUT DOU FILTERED 12X1LTR BOTTLE (GOKUL)","net":10920,"kg":11.569},{"name":"GROUNDNUT DOU FILTERED 24X500ML BOTTLE (GOKUL)","net":10920,"kg":11.6618},{"name":"GROUNDNUT DOU FILTERED 12X1LTR POUCH-PDS","net":10920,"kg":11.456},{"name":"GROUNDNUT DOU FILTERED 12X1LTR POUCH-ICDS","net":10920,"kg":11.456},{"name":"GROUNDNUT DOU FILTERED 12X1LTR POUCH (GOKUL)","net":10920,"kg":11.456},{"name":"REF. GROUNDNUT OIL 15KG TIN GOKUL","net":15000,"kg":16.24625},{"name":"REF. GROUNDNUT OIL 15LTR TIN-GOKUL","net":13650,"kg":14.89625},{"name":"REF. GROUNDNUT 4X5LTR JAR -GOKUL","net":18200,"kg":19.7842},{"name":"REF. GROUNDNUT 12X1LTR BOTTLE -GOKUL","net":10920,"kg":11.569},{"name":"REF. GROUNDNUT 24X500ML BOTTLE -GOKUL","net":10920,"kg":11.6618},{"name":"REF. GROUNDNUT OIL 12X1L POUCH GOKUL","net":10920,"kg":11.456},{"name":"REF. GROUNDNUT OIL15 KG ISI SQ. MK. TIN","net":15000,"kg":16.03185},{"name":"REF. GROUNDNUT OIL 12X1L BOTTLE - ARMY","net":10920,"kg":12.1405},{"name":"REF. GROUNDNUT OIL 10X1L POUCH - ARMY","net":9100,"kg":9.6175},{"name":"REF. SUNFLOWER OIL 15KG TIN-VIVAAN","net":15000,"kg":15.94925},{"name":"REF. SUNFLOWER OIL 15LTR TIN-VIVAAN","net":13650,"kg":14.59925},{"name":"REF. SUNFLOWER OIL 15KG TIN-GOKUL","net":15000,"kg":15.94925},{"name":"REF. SUNFLOWER OIL 15LTR TIN-GOKUL","net":13650,"kg":14.59925},{"name":"REF. SUNFLOWER OIL 4X5LTR JAR-VIVAAN","net":18200,"kg":19.7842},{"name":"REF. SUNFLOWER OIL 4X5LTR JAR-GOKUL","net":18200,"kg":19.7842},{"name":"REF. SUNFLOWER 12X1LTR POUCH-VIVAAN","net":10920,"kg":11.456},{"name":"REF. SUNFLOWER 12X1LTR POUCH-GOKUL","net":10920,"kg":11.456},{"name":"REF. SUNFLOWER OIL 15KG ISI SQ.MK.TIN","net":15000,"kg":16.03185},{"name":"REF. SUNFLOWER OIL 12X1L BOTTLE (GOKUL)-ARMY","net":10920,"kg":12.1405},{"name":"REF. SUNFLOWER OIL 10X1L POUCH (GOKUL)-ARMY","net":9100,"kg":9.6175},{"name":"REF. MUSTARD OIL 15KG TIN GOKUL","net":15000,"kg":15.94925},{"name":"REF. MUSTARD OIL 15LTR TIN GOKUL","net":13650,"kg":14.59925},{"name":"REF. MUSTARD OIL 15KG ISI SQ.MK.TIN","net":15000,"kg":16.03185},{"name":"REF. MUSTARD OIL 12X1L BOTTLE-ARMY","net":10920,"kg":12.1405},{"name":"REF. MUSTARD OIL 10X1L POUCH-ARMY","net":9100,"kg":9.6175},{"name":"MSEO 15KG TIN GOKUL","net":15000,"kg":15.95125},{"name":"MSEO 15LTR TIN GOKUL","net":13650,"kg":14.60125},{"name":"MSEO 12X850GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":10.849},{"name":"MSEO 12X800GM BOTTLE GOKUL-ECOPACK","net":9600,"kg":10.249},{"name":"MSEO 24X425GM BOTTLE GOKUL-ECOPACK","net":10200,"kg":10.9468},{"name":"MSEO 24X400GM BOTTLE GOKUL-ECOPACK","net":9600,"kg":10.3468},{"name":"MSEO 12X1LTR BOTTLE ROZANA PLUS","net":0,"kg":1.07333,"custom":true},{"name":"MSEO 4 X 4KG JAR ROZANA PLUS","net":0,"kg":17.584,"custom":true}];
+const BUILTIN_SPEC = [{"name":"12x1ltrpetbottle(Square)","ply":"3Ply","l":302,"w":222,"h":285,"tol":"+,-2","status":"ok","section":"General"},{"name":"12x1ltrpetbottle(Round)","ply":"3Ply","l":315,"w":242,"h":285,"tol":"+,-2","status":"ok","section":"General"},{"name":"12x1ltrpetbottle(Round) Hexa bottle","ply":"3Ply","l":310,"w":235,"h":275,"tol":"+,-2","status":"N/A","section":"General"},{"name":"24x500mlpetbottle(Square)","ply":"3Ply","l":360,"w":235,"h":240,"tol":"+,-2","status":"OK","section":"General"},{"name":"24x500mlpetbottle(Round) NEW","ply":"3Ply","l":390,"w":260,"h":220,"tol":"+,-2","status":"OK","section":"General"},{"name":"24x500mlpetbottle(Round) Hexa NEW","ply":"3Ply","l":370,"w":255,"h":220,"tol":"+,-2","status":"N/A","section":"General"},{"name":"60x200mlpetbottle(Square)","ply":"3Ply","l":277,"w":242,"h":325,"tol":"+,-2","status":"OK","section":"General"},{"name":"15LitreJar","ply":"3Ply","l":295,"w":195,"h":365,"tol":"+-2","status":"OK","section":"General"},{"name":"15Litre/KgTin","ply":"3Ply","l":242,"w":242,"h":330,"tol":"+- 2","status":"OK","section":"General"},{"name":"12x1ltrpouch","ply":"5Ply","l":362,"w":205,"h":193,"tol":"+,-2","status":"OK","section":"5PLY"},{"name":"24x500mlpouch(New)","ply":"5Ply","l":362,"w":215,"h":193,"tol":"+,-2","status":"OK","section":"5PLY"},{"name":"4x5ltrjar","ply":"5Ply","l":465,"w":245,"h":310,"tol":"+,- 2","status":"OK","section":"5PLY"},{"name":"2x8ltrjar(New)","ply":"5Ply","l":425,"w":340,"h":243,"tol":"+,-2","status":"OK","section":"5PLY"},{"name":"10x1ltrPouch","ply":"5Ply","l":310,"w":200,"h":190,"tol":"+,- 2","status":"OK","section":"5PLY"},{"name":"2x8ltrjar(New MOLD)","ply":"5Ply","l":425,"w":340,"h":240,"tol":"+,-2","status":"N/A","section":"5PLY"},{"name":"4x5ltrjar(New MOLD)","ply":"5Ply","l":440,"w":245,"h":310,"tol":"+,- 2","status":"N/A","section":"5PLY"},{"name":"10x1ltrpouch(5Ply)","ply":"5Ply","l":310,"w":200,"h":193,"tol":"+-2","status":"OK","section":"Army"},{"name":"12x1ltrpetbottle(7ply)","ply":"7Ply","l":333,"w":250,"h":298,"tol":"+-2","status":"OK","section":"Army"},{"name":"12x1ltrpouch(PDSRCSO)","ply":"5Ply","l":363,"w":205,"h":193,"tol":"+,-2","status":"OK","section":"Tender"},{"name":"12x1ltrpouch (HP)","ply":"5Ply","l":362,"w":205,"h":193,"tol":"+,-2","status":"OK","section":"Tender"},{"name":"12x1ltrpouch","ply":"5Ply","l":360,"w":205,"h":190,"tol":"+,-2","status":"","section":"ALL 22 BF CARTON NEW SIZE 150 GSM ALL 5PLY"},{"name":"24x500mlpouch(New)","ply":"5Ply","l":360,"w":215,"h":190,"tol":"+,-2","status":"","section":"ALL 22 BF CARTON NEW SIZE 150 GSM ALL 5PLY"},{"name":"10x1ltrPouch","ply":"5Ply","l":310,"w":200,"h":190,"tol":"+,- 2","status":"","section":"ALL 22 BF CARTON NEW SIZE 150 GSM ALL 5PLY"},{"name":"10x1ltrPouch (NEW )","ply":"5Ply","l":300,"w":195,"h":185,"tol":"+,- 2","status":"650/700 GM","section":"ALL 22 BF CARTON NEW SIZE 150 GSM ALL 5PLY"}];
+const BUILTIN_DOTPL = { name: "SID DO 44 ( GAIL - RAJKOT ).xlsx", b64: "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J/G6t+1SvM8275N43dt2Kd5nm/dJvO5tuxTvs837JF73tl2K99nmfRJve5v32V+8PpveH7vF+2zzPonXvem+zxbvs837JF73pvs+W7zPNu+TeN2b7vts8T7bvE/idW+677PF+2zzPom3vc37bPE+27xP4nVv26V4n23eJ/G6t+1SvM8275N43dt2Kd5nm/dJvO5tuxTvs837JN72Nu+zxfts8z6J171tl+J9tnmfxOvetkvxPtu8T+J1b9uleJ9t3ifxurftUrzPNu+TeNvbvM8W77PN+yRe97ZdivfZ5n0Sr3vbLsX7bPM+ide9bZfifbZ5n8Tr3rZL8T7bvE/ibW/zPlu8zzbvk3jd23Yp3meb90m87m27FO+zzfskXve2XYr32eZ9Eq972y7F+2zzPom3vc37bPE+27xP4nVv26V4n23eJ/G6t+1SvM8275N43dt2Kd5nm/dJvO5tuxTvc5j3SbzsfZj3Sbw+m56THOJ9DvM+ide96TnJId7nMO+TeN2bnpMc4n0O8z6J173pOckh3ucw75N429u8zyHe5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N429u8zyHe5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N429u8zyHe5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N429u8zyHe57D3+yRe97ZdfjyoPpvu+xzifQ7zPonXvem+zyHe5zDvk3jdm+77HOJ9DvM+ide96b7PId7nMO+TeNvbvM8h3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeNvbvM8h3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeNvbvM8h3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeNvbvM8h3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N43dt2Kd7nMO+TeNvbvM8h3ucw75N43dt2Kd7nMO+TeN3bdine5zDvk3jd23Yp3ucw75N43dt2Kd7nNO+TeNn7NO+TeH023Y89xfuc5n0Sr3vTc5JTvM9p3ifxujc9JznF+5zmfRKve9NzklO8z2neJ/G2t3mfU7zPad4n8bq37VK8z2neJ/G6t+1SvM9p3ifxurftUrzPad4n8bq37VK8z2neJ/G2t3mfU7zPad4n8bq37VK8z2neJ/G6t+1SvM9p3ifxurftUrzPad4n8bq37VK8z2neJ/G2t3mfU7zPad4n8bq37VK8z2neJ/G6t+1SvM9p3ifxurftUrzPad4n8bq37VK8z2neJ/G2t3mfU7zPad4n8bq37VK8z/kBnvr30xKve9suPx5Un033fU7xPqd5n8Tr3nTf5xTvc5r3SbzuTfd9TvE+p3mfxNve5n1O8T6neZ/E6950P/YU73Oa90m87m27FO9zmvdJvO5tuxTvc5r3SbzubbsU73Oa90m87W3e5xTvc5r3SbzubbsU73Oa90m87m27FO9zmvdJvO5tuxTvc5r3SbzubbsU73Oa90m87W3e5xTvc5r3SbzubbsU73Oa90m87m27FO9zmvdJvO5tuxTvc5r3SbzubbsU73Oa90m87W3e5xTvc5r3SbzubbsU73Oa90m87m27FO9zmvdJvO5tuxTvc5r3SbzubbsU73Oa90m87W3e5xTvc5r3SbzubbsU73Oa90m87m27FO9zmvdJvO5tuxTvc5r3SbzubbsU73OZ90m87H2Z90m8Ppvux17ifS7zPonXvel+7CXe5zLvk3jdm56TXOJ9LvM+ide96TnJJd7nMu+TeNvbvM8l3ucy75N43dt2Kd7nMu+TeN3bdine5zLvk3jd23Yp3ucy75N43dt2Kd7nMu+TeNvbvM8l3ucy75N43dt2Kd7nMu+TeN3bdine5zLvk3jd23Yp3ucy75N43dt2Kd7nMu+TeNvbvM8l3ucy75N43dt2Kd7nMu+TeN3bdine5zLvk3jd23Yp3ucy75N43dt2Kd7nMu+TeNvbvM8l3ucy75N43dt2Kd7nMu+TeN3bdine5/oAT+2UEq972y4/HlSfTfd9LvE+l3mfxOvedN/nEu9zmfdJvO1t3ucS73OZ90m87k33Yy/xPpd5n8Tr3nQ/9hLvc5n3SbzubbsU73OZ90m87m27FO9zmfdJvO1t3ucS73OZ90m87m27FO9zmfdJvO5tuxTvc5n3SbzubbsU73OZ90m87m27FO9zmfdJvO1t3ucS73OZ90m87m27FO9zmfdJvO5tuxTvc5n3SbzubbsU73OZ90m87m27FO9zmfdJvO1t3ucS73OZ90m87m27FO9zmfdJvO5tuxTvc5n3SbzubbsU73OZ90m87m27FO9zmfdJvO1t3ucS73OZ90m87m27FO9zmfdJvO5tuxTvc5n3SbzubbsU73OZ90m87m27FO9zm/dJvOx9m/dJvD6b7sfe4n1u8z6J173pfuwt3uc275N43Zvux97ifW7zPonXvek5yS3e5zbvk3jb27zPLd7nNu+TeN3bdine5zbvk3jd23Yp3uc275N43dt2Kd7nNu+TeN3bdine5zbvk3jb27zPLd7nNu+TeN3bdine5zbvk3jd23Yp3uc275N43dt2Kd7nNu+TeN3bdine5zbvk3jb27zPLd7nNu+TeN3bdine5zbvk3jd23Yp3uc275N43dt2Kd7nNu+TeN3bdine5zbvk3jb27zPLd7nNu+TeN3bdine5zbvk3jd23Yp3uc275N43dt2Kd7n/gBP7ZQSr3vbLj8eVJ9N931u8T63eZ/E297mfW7xPrd5n8Tr3nQ/9hbvc5v3SbzuTfdjb/E+t3mfxOvedD/2Fu9zm/dJvO5tuxTvc5v3Sbztbd7nFu9zm/dJvO5tuxTvc5v3SbzubbsU73Ob90m87m27FO9zm/dJvO5tuxTvc5v3Sbztbd7nFu9zm/dJvO5tuxTvc5v3SbzubbsU73Ob90m87m27FO9zm/dJvO5tuxTvc5v3Sbztbd7nFu9zm/dJvO5tuxTvc5v3SbzubbsU73Ob90m87m27FO9zm/dJvO5tuxTvc5v3Sbztbd7nFu9zm/dJvO5tuxTvc5v3SbzubbsU73Ob90m87m27FO9zm/dJvO5tuxTv85j3Sbzs/Zj3Sbw+m+7HPuJ9HvM+ide96X7sI97nMe+TeN2b7sc+4n0e8z6J173pfuwj3ucx75N429u8zyPe5zHvk3jd23Yp3ucx75N43dt2Kd7nMe+TeN3bdine5zHvk3jd23Yp3ucx75N429u8zyPe5zHvk3jd23Yp3ucx75N43dt2Kd7nMe+TeN3bdine5zHvk3jd23Yp3ucx75N429u8zyPe5zHvk3jd23Yp3ucx75N43dt2Kd7nMe+TeN3bdine5zHvk3jd23Yp3ucx75N429u8zyPe5zHvk3jd23Yp3ucx75N43dt2Kd7nMe+TeN3bdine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2eZ9Eq972y7F+2zzPonXvW2X8n6fbd4n8ba3eZ8t3meb90m87m27FO+zzfskXve2XYr32eZ9Eq972y7F+2zzPonXvW2X4n22eZ/E297mfbZ4n23eJ/G6t+1SvM8275N43dt2Kd5nm/dJvO5tuxTvs837JF73tl2K99nmfRJve5v32eJ9tnmfxOvetkvxPtu8T+J1b9uleJ9t3ifxurftUrzPNu+TeN3bdineZ5v3Sbztbd5nf/H6bPrvvLZ4n23eJ/G6Nz0n2eJ9tnmfxOve9Jxki/fZ5n0Sr3vTc5It3meb90m87k3PSbZ4n23eJ/G2t3mfLd5nm/dJvO5tuxTvs837JF73tl2K99nmfRKve9suxfts8z6J171tl+J9tnmfxNve5n22eJ9t3ifxurftUrzPNu+TeN3bdineZ5v3SbzubbsU77PN+yRe97ZdivfZ5n0Sb3ub99nifbZ5n8Tr3rZL8T7bvE/idW/bpXifbd4n8bq37VK8zzbvk3jd23Yp3ucw75N42fsw75N4fTbd9znE+xzmfRKve9N9n0O8z2HeJ/G6N933OcT7HOZ9Eq97032fQ7zPYd4n8ba3eZ9DvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8ba3eZ9DvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8ba3eZ9DvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8ba3eZ9DvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8ba3eZ9DvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8ba3eZ9DvM9h7/dJvO5tu/x4UH02PSc5xPsc5n0Sr3vTc5JDvM9h3ifxujc9JznE+xzmfRKve9NzkkO8z2HeJ/G2t3mfQ7zPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G2t3mfQ7zPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8bq37VK8z2HeJ/G2t3mfQ7zPYd4n8bq37VK8z2HeJ/G6t+1SvM9h3ifxurftUrzPYd4n8bq37VK8z2neJ/Gy92neJ/H6bPp+eYr3Oc37JF73pvs+p3if07xP4nVvuu9zivc5zfskXvem+z6neJ/TvE/ibW/zPqd4n9O8T+J1b9uleJ/TvE/idW/bpXif07xP4nVv26V4n9O8T+J1b9uleJ/TvE/ibW/zPqd4n9O8T+J1b9uleJ/TvE/idW/bpXif07xP4nVv26V4n9O8T+J1b9uleJ/TvE/ibW/zPqd4n9O8T+J1b9uleJ/TvE/idW/bpXif07xP4nVv26V4n9O8T+J1b9uleJ/TvE/ibW/zPqd4n9O8T+J1b9uleJ/TvE/idW/bpXif07xP4nVv26V4n9O8T+J1b9uleJ/TvE/ibW/zPqd4n9O8T+J1b9uleJ/TvE/idW/bpXif07xP4nVv26V4n9O8T+J1b9uleJ/TvE/ibW/zPqd4n9O8T+J1b9uleJ/zAzz176clXve2XX48qD6bnpOc4n1O8z6J173pOckp3uc075N43Zuek5zifU7zPom3vc37nOJ9TvM+ide96fnlKd7nNO+TeN3bdine5zTvk3jd23Yp3uc075N43dt2Kd7nNO+TeNvbvM8p3uc075N43dt2Kd7nNO+TeN3bdine5zTvk3jd23Yp3uc075N43dt2Kd7nNO+TeNvbvM8p3uc075N43dt2Kd7nNO+TeN3bdine5zTvk3jd23Yp3uc075N43dt2Kd7nMu+TeNn7Mu+TeH02fb+8xPtc5n0Sr3vT98tLvM9l3ifxujfd97nE+1zmfRKve9N9n0u8z2XeJ/G2t3mfS7zPZd4n8bq37VK8z2XeJ/G6t+1SvM9l3ifxurftUrzPZd4n8bq37VK8z2XeJ/G2t3mfS7zPZd4n8bq37VK8z2XeJ/G6t+1SvM9l3ifxurftUrzPZd4n8bq37VK8z2XeJ/G2t3mfS7zPZd4n8bq37VK8z2XeJ/G6t+1SvM9l3ifxurftUrzPZd4n8bq37VK8z2XeJ/G2t3mfS7zPZd4n8bq37VK8z2XeJ/G6t+1SvM9l3ifxurftUrzPZd4n8bq37VK8z2XeJ/G2t3mfS7zPZd4n8bq37VK8z2XeJ/G6t+1SvM9l3ifxurftUrzPZd4n8bq37VK8z2XeJ/G2t3mfS7zPZd4n8bq37VK8z2XeJ/G6t+1SvM/1AZ7aKSVe97ZdfjyoPpuek1zifS7zPonXvek5ySXe5zLvk3jb27zPJd7nMu+TeN2bnl9e4n0u8z6J173p+eUl3ucy75N43dt2Kd7nMu+TeN3bdine5zLvk3jb27zPJd7nMu+TeN3bdine5zLvk3jd23Yp3ucy75N43dt2Kd7nMu+TeN3bdine5zLvk3jb27zPJd7nMu+TeN3bdine5zLvk3jd23Yp3ucy75N43dt2Kd7nMu+TeN3bdine5zbvk3jZ+zbvk3h9Nn2/vMX73OZ9Eq970/fLW7zPbd4n8bo3fb+8xfvc5n0Sr3vTfZ9bvM9t3ifxtrd5n1u8z23eJ/G6t+1SvM9t3ifxurftUrzPbd4n8bq37VK8z23eJ/G6t+1SvM9t3ifxtrd5n1u8z23eJ/G6t+1SvM9t3ifxurftUrzPbd4n8bq37VK8z23eJ/G6t+1SvM9t3ifxtrd5n1u8z23eJ/G6t+1SvM9t3ifxurftUrzPbd4n8bq37VK8z23eJ/G6t+1SvM9t3ifxtrd5n1u8z23eJ/G6t+1SvM9t3ifxurftUrzPbd4n8bq37VK8z23eJ/G6t+1SvM9t3ifxtrd5n1u8z23eJ/G6t+1SvM9t3ifxurftUrzPbd4n8bq37VK8z23eJ/G6t+1SvM9t3ifxtrd5n1u8z23eJ/G6t+1SvM9t3ifxurftUrzPbd4n8bq37VK8z/0BntopJV73tl1+PKg+m56T3OJ9bvM+ibe9zfvc4n1u8z6J173p+eUt3uc275N43ZueX97ifW7zPonXven55S3e5zbvk3jd23Yp3uc275N429u8zy3e5zbvk3jd23Yp3uc275N43dt2Kd7nNu+TeN3bdine5zbvk3jd23Yp3uc275N429u8zy3e5zbvk3jd23Yp3uc275N43dt2Kd7nNu+TeN3bdine5zbvk3jd23Yp3ucx75N42fsx75N4fTZ9v3zE+zzmfRKve9P3y0e8z2PeJ/G6N32/fMT7POZ9Eq970/fLR7zPY94n8ba3eZ9HvM9j3ifxurftUrzPY94n8bq37VK8z2PeJ/G6t+1SvM9j3ifxurftUrzPY94n8ba3eZ9HvM9j3ifxurftUrzPY94n8bq37VK8z2PeJ/G6t+1SvM9j3ifxurftUrzPY94n8ba3eZ9HvM9j3ifxurftUrzPY94n8bq37VK8z2PeJ/G6t+1SvM9j3ifxurftUrzPY94n8ba3eZ9HvM9j3ifxurftUrzPY94n8bq37VK8z2PeJ/G6t+1SvM9j3ifxurftUrzPY94n8ba3eZ9HvM9j3ifxurftUrzPY94n8bq37VK8z2PeJ/G6t+1SvM9j3ifxurftUrzPY94n8ba3eZ9HvM9j3ifxurftUrzPY94n8bq37VK8z2PeJ/G6t+1SvM9j3ifxurftUrzP8wGe2ikl3vY27/N88frs8d///K/vLd7nMe+TeN2bnl8+4n0e8z6J173p+eUj3ucx75N43ZueXz7ifR7zPonXven55SPe5zHvk3jb27zPI97nMe+TeN3bdine5zHvk3jd23Yp3ucx75N43dt2Kd7nMe+TeN3bdine5zHvk3jb27zPI97nMe+TeN3bdine5zHvk3jd23Yp3ucx75N43dt2Kd7nMe+TeN3bdgneZ//I+/yLd73fsPwd+y9eny3fL9+z/+L12bLL9+y/eH22fL98z/6L12fLLt+z/+L12fL98j37L16fLbt8z/6L12fL98v37L94fbbs8j37L96eTd5n/8D7vGHb5Reve9suwfu8vW2XX7zubbsE7/P2tl1+8bq37RK8z9vbdvnF6962S/A+b2/b5Rdve5P32T/wPm/YdvnF6962S/A+b2/b5Reve9suwfu8vW2XX7zubbsE7/P2tl1+8bq37RK8z9vbdvnF297kffYPvM8btl1+8bq37RK8z9vbdvnF6962S/A+b2/b5Reve9suwfu8vW2XX7zubbsE7/P2tl1+8bY3eZ/9A+/zhm2XX7zubbsE7/P2tl1+8bq37RK8z9vbdvnF6962S/A+b2/b5Reve9suwfu8vW2XX7ztTd5n/8D7vGHb5Reve9suwfu8vW2XX7zubbsE7/P2tl1+8bq37RK8z9vbdvnF6962S/A+b2/b5Rdve5P32T/wPm/YdvnF6962S/A+b2/b5Reve9suwfu8vW2XX7zubbsE7/P2tl3C73m9Z9suwfu8Z9su4f0++0fe51+8/f+S3u/znv034/ps2+XHg+qzbZfgfd7/kbbLL173tl2C93l72y6/eN3bdgne5+1tu/zidW/bJXif/SPv8y/e9ibv854tuyTv854tzy8/wNP6wfdseX5J3uc9W55ffoAHesvzS/I+b295fvkBHugtzy/J+7y95fnlB3igtzy/JO+zf1+83SV5n/ds2SV5n/ds2eUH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", at: "Built-in format" };
+
+
+/* ---------- Tour Walkthrough & Guide Drawer ---------- */
+let currentTourStep = 0;
+const totalTourSteps = 4;
+
+function openTourModal(step = 0){
+  currentTourStep = Math.max(0, Math.min(step, totalTourSteps - 1));
+  updateTourStepUI();
+  $("#tourOverlay")?.classList.add("open");
+}
+
+function closeTourModal(){
+  $("#tourOverlay")?.classList.remove("open");
+  try { localStorage.setItem("gal-tour-v5-done", "true"); } catch(e){}
+}
+
+function updateTourStepUI(){
+  document.querySelectorAll(".tour-step").forEach((el, i) => {
+    el.classList.toggle("active", i === currentTourStep);
+  });
+  document.querySelectorAll(".tour-dot").forEach((el, i) => {
+    el.classList.toggle("active", i === currentTourStep);
+  });
+  const badge = $("#tourStepBadge");
+  if(badge) badge.textContent = `Step ${currentTourStep + 1} of ${totalTourSteps}`;
+  const prevBtn = $("#tourPrevBtn");
+  if(prevBtn) prevBtn.disabled = (currentTourStep === 0);
+  const nextBtn = $("#tourNextBtn");
+  if(nextBtn){
+    nextBtn.textContent = (currentTourStep === totalTourSteps - 1) ? "Finish & Get Started ✓" : "Next →";
+  }
+}
+
+function nextTourStep(){
+  if(currentTourStep < totalTourSteps - 1){
+    currentTourStep++;
+    updateTourStepUI();
+  } else {
+    closeTourModal();
+  }
+}
+
+function prevTourStep(){
+  if(currentTourStep > 0){
+    currentTourStep--;
+    updateTourStepUI();
+  }
+}
+
+function openGuideDrawer(){
+  $("#drawerBackdrop")?.classList.add("open");
+  $("#guideDrawer")?.classList.add("open");
+}
+
+function closeGuideDrawer(){
+  $("#drawerBackdrop")?.classList.remove("open");
+  $("#guideDrawer")?.classList.remove("open");
+}
+
+function checkFirstTimeTour(){
+  try {
+    const done = localStorage.getItem("gal-tour-v5-done");
+    if(done !== "true"){
+      setTimeout(() => { openTourModal(0); }, 350);
+    }
+  } catch(e){}
+}
+
 /* ---------- storage ---------- */
 const KEY = "gal-load-planner-v1";
 const DEFAULTS = {
@@ -253,11 +692,12 @@ const DEFAULTS = {
   products: {},     // code -> {desc,type,kg,doKg,l,w,h (mm),src:'std'|'do'|'manual',std,stdAuto,stdLocked}
   overrides: {},    // partyCode -> code -> {l,w,h} in mm
   rates: {},        // DELIVERY AT -> Rs per MT
-  std: [],          // standard gross weight list: [{name, net, kg}]
-  stdDate: "", stdFile: "",
-  spec: [],         // carton specification: [{name, ply, l, w, h, tol, status, section}] in mm
-  specFile: "", specTitle: "",
-  ver: 4
+  std: structuredClone(BUILTIN_STD),          // standard gross weight list: [{name, net, kg}]
+  stdDate: "2025 OK", stdFile: "QC NEW Std  GROSS Weight 2025 OK.xlsx",
+  spec: structuredClone(BUILTIN_SPEC),         // carton specification: [{name, ply, l, w, h, tol, status, section}] in mm
+  specFile: "NEW CARTON SOECIFICTION 2026.xlsx", specTitle: "CARTON SPECIFICATION",
+  doTpl: structuredClone(BUILTIN_DOTPL),
+  ver: 5
 };
 // v1 stored sizes in cm and used a 'learned' flag; convert once.
 function migrate(m){
@@ -279,16 +719,61 @@ function migrate(m){
     for(const p of Object.values(m.products||{})) if(!p.dimSrc){ const d = defaultDims(p.desc||""); p.dimSrc = (p.l===d[0] && p.w===d[1] && p.h===d[2]) ? "est" : "manual"; }
     m.ver = 4;
   }
+  if(m.ver < 5){
+    if(!m.doTpl || !m.doTpl.b64) m.doTpl = structuredClone(BUILTIN_DOTPL);
+    if(!m.std || !m.std.length){ m.std = structuredClone(BUILTIN_STD); m.stdFile = "QC NEW Std  GROSS Weight 2025 OK.xlsx"; m.stdDate = "2025 OK"; }
+    if(!m.spec || !m.spec.length){ m.spec = structuredClone(BUILTIN_SPEC); m.specFile = "NEW CARTON SOECIFICTION 2026.xlsx"; m.specTitle = "CARTON SPECIFICATION"; }
+    m.ver = 5;
+  }
   return m;
 }
 function loadM(){
-  try{ const s = localStorage.getItem(KEY); if(s){ const m = migrate(JSON.parse(s)); return Object.assign(structuredClone(DEFAULTS), m, {set:Object.assign({}, DEFAULTS.set, m.set||{}), doSet:Object.assign({}, DEFAULTS.doSet, m.doSet||{})}); } }catch(e){}
+  try{
+    const s = localStorage.getItem(KEY);
+    if(s){
+      const m = migrate(JSON.parse(s));
+      const res = Object.assign(structuredClone(DEFAULTS), m, {set:Object.assign({}, DEFAULTS.set, m.set||{}), doSet:Object.assign({}, DEFAULTS.doSet, m.doSet||{})});
+      if(!res.doTpl || !res.doTpl.b64) res.doTpl = structuredClone(BUILTIN_DOTPL);
+      if(!res.std || !res.std.length){ res.std = structuredClone(BUILTIN_STD); res.stdFile = "QC NEW Std  GROSS Weight 2025 OK.xlsx"; }
+      if(!res.spec || !res.spec.length){ res.spec = structuredClone(BUILTIN_SPEC); res.specFile = "NEW CARTON SOECIFICTION 2026.xlsx"; }
+      return res;
+    }
+  }catch(e){}
   return structuredClone(DEFAULTS);
 }
 let M = loadM();
 function saveM(){ try{ localStorage.setItem(KEY, JSON.stringify(M)); }catch(e){} }
 
 /* ---------- helpers ---------- */
+function setProductDims(code, l, w, h){
+  const p = M.products[code]; if(!p) return;
+  p.l = Math.max(1, Math.round(Number(l)||p.l));
+  p.w = Math.max(1, Math.round(Number(w)||p.w));
+  p.h = Math.max(1, Math.round(Number(h)||p.h));
+  p.dimSrc = "manual"; p.dimSpec = ""; p.dimNote = ""; p.dimAuto = false; p.dimLocked = true;
+  packCache.clear();
+  saveM();
+}
+
+function setProductSpec(code, specIdx){
+  const p = M.products[code]; if(!p) return;
+  if(specIdx === "est" || specIdx === ""){
+    const [l,w,h] = defaultDims(p.desc);
+    p.l = l; p.w = w; p.h = h;
+    p.dimSrc = "est"; p.dimSpec = ""; p.dimNote = ""; p.dimAuto = false; p.dimLocked = true;
+  } else if(specIdx === "manual"){
+    p.dimSrc = "manual"; p.dimSpec = ""; p.dimNote = ""; p.dimAuto = false; p.dimLocked = true;
+  } else {
+    const s = M.spec[+specIdx];
+    if(s){
+      p.l = s.l; p.w = s.w; p.h = s.h;
+      p.dimSrc = "spec"; p.dimSpec = specLabel(s); p.dimNote = ""; p.dimAuto = false; p.dimLocked = true;
+    }
+  }
+  packCache.clear();
+  saveM();
+}
+
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f2 = n => (Math.round(n*100)/100).toFixed(2);
@@ -383,7 +868,7 @@ function loadStd(res, fileName){
   const mine = M.std.filter(x => x.custom && !names.has(x.name));
   M.std = res.items.concat(mine); M.stdDate = res.date; M.stdFile = fileName || "";
   Object.values(M.products).forEach(applyStd);
-  saveM(); render();
+  saveM(); render(); checkFirstTimeTour();
   const matched = Object.values(M.products).filter(p=>p.src==="std").length;
   toast(`Standard weights loaded: ${res.items.length} items` + (Object.keys(M.products).length ? ` · ${matched} of ${Object.keys(M.products).length} products matched` : ""));
 }
@@ -959,10 +1444,11 @@ function renderPlan(){
       <div class="drop" data-drop="do"><b>Drop DO file(s) here</b> or click to choose – Excel or a photo / screenshot of the DO<br>
         <span class="muted small">Excel (.xlsx / .xls) loads straight away. A DO image (.jpg / .png, or press Ctrl+V to paste a screenshot) is read and shown for checking first. You can pick several files at once.</span></div>
       <div class="small" style="margin-top:8px">Standing files:
-        ${M.std.length ? `<span class="pill ok">Standard weights</span> ${esc(M.stdFile||"")}` : `<span class="pill warn">Standard weights not loaded</span>`}
-        ${M.spec.length ? `<span class="pill ok">Carton sizes</span> ${esc(M.specFile||"")}` : `<span class="pill warn">Carton sizes not loaded</span>`}
-        ${M.doTpl ? `<span class="pill ok">DO format</span> ${esc(M.doTpl.name)}` : `<span class="pill warn">DO format: built-in</span>`}
-        <button class="btn sec tiny" data-goto="settings">Change in Settings</button></div>
+        <span class="pill ok" title="133 QC items preloaded. You can change them in Settings if needed.">✓ Standard weights (${M.std.length})</span>
+        <span class="pill ok" title="24 carton specs preloaded. You can change them in Settings if needed.">✓ Carton sizes (${M.spec.length})</span>
+        <span class="pill ok" title="Commercial delivery order template SID DO 44 preloaded.">✓ DO format: ${esc(M.doTpl?.name || "SID DO 44")}</span>
+        <span class="help-tip" title="All standing format and standard weight files are permanently saved in the tool. Just drop your DO file(s) above!">?</span>
+        <button class="btn sec tiny" data-goto="settings">Settings</button></div>
     </div>`;
   h += imgReviewHTML();
   if(!orders.length){ el.innerHTML = h + (imgReview ? "" : `<p class="muted">No DO loaded yet.</p>`); bindDrop(); return; }
@@ -986,7 +1472,7 @@ function renderPlan(){
         <div class="stat"><span class="muted small">Lines verified</span><b>${c.rows.filter(r=>r.status==="ok"||r.verified).length} / ${o.lines.length}</b></div>
         <div class="stat"><span class="muted small">Qty</span><b>${o.lines.reduce((s,l)=>s+l.qty,0)}</b></div></div>
       <details data-det="${esc(o.id)}" ${openDet.has(o.id)?"open":""}><summary class="small">Show ${o.lines.length} lines</summary><div class="tw"><table>
-        <tr><th>Material</th><th>Commodity / standard item</th><th>Type</th><th class="r">Qty</th><th class="r">DO kg/unit</th><th class="r">Std kg/unit</th><th class="r">DO MT</th><th class="r">Std MT</th><th class="r">Diff</th><th>Status</th><th>Verified</th><th>Size L×W×H mm</th></tr>`;
+        <tr><th>Material</th><th>Commodity / standard item</th><th>Type</th><th class="r">Qty</th><th class="r">DO kg/unit</th><th class="r">Std kg/unit <span class="help-tip" title="QC standard gross weight per unit. Type to override for this item.">?</span></th><th class="r">DO MT</th><th class="r">Std MT</th><th class="r">Diff</th><th>Status</th><th>Verified</th><th>Size L×W×H mm <span class="help-tip" title="Carton dimensions in mm. You can manually edit length, width, or height, or pick from the carton specification dropdown. Manual entries are locked and saved for all trucks.">?</span></th></tr>`;
     for(const r of c.rows){
       const p = M.products[r.ln.code] || {}; const d = dimsFor(o.party, r.ln.code);
       const st = r.status==="verified" ? `<span class="pill ok">Verified ✓</span>` : r.status==="ok" ? `<span class="pill ok">OK</span>` : r.status==="mismatch" ? `<span class="pill bad">Mismatch</span>` : `<span class="pill warn" title="No matching item in the standard list. Type the gross weight of one unit in Std kg/unit to add it to the list.">Not in std list – enter kg</span>`;
@@ -1001,8 +1487,34 @@ function renderPlan(){
         <td class="r"><input class="n" type="number" step="0.001" data-stdmt="${k}" value="${r.raw==="nostd"?"":+r.ourMT.toFixed(3)}" placeholder="MT" title="Total gross weight of this line in MT"></td>
         <td class="r">${r.raw!=="nostd"&&Math.abs(r.diff)>0.001?f2(r.diff)+"%":"–"}</td><td>${st}</td>
         <td><input type="checkbox" data-lv="${esc(o.id)}|${esc(r.ln.code)}" ${r.verified?"checked":""} title="Tick after you have checked / corrected this line"></td>
-        <td style="white-space:nowrap">${["l","w","h"].map(k=>`<input class="n2" type="number" step="5" data-ov="${esc(o.party)}|${esc(r.ln.code)}|${k}" value="${d[k]}">`).join("×")}
-          ${d.custom?` <span class="pill warn" title="Custom size for this party">party size</span> <button class="btn sec tiny" data-ovreset="${esc(o.party)}|${esc(r.ln.code)}">reset</button>`:""}</td></tr>`;
+        <td style="white-space:nowrap">
+          <div class="row" style="gap:3px;flex-wrap:nowrap;align-items:center">
+            ${["l","w","h"].map(k => d.custom
+              ? `<input class="n2" type="number" step="1" data-ov="${esc(o.party)}|${esc(r.ln.code)}|${k}" value="${d[k]}" title="Party override ${k.toUpperCase()} in mm">`
+              : `<input class="n2" type="number" step="1" data-pdim="${esc(r.ln.code)}|${k}" value="${d[k]}" title="Manual ${k.toUpperCase()} in mm (updates for all trucks)">`
+            ).join("×")}
+            ${d.custom
+              ? `<button class="btn sec tiny" data-ovreset="${esc(o.party)}|${esc(r.ln.code)}" title="Remove party override and use product size">reset</button><button class="btn sec tiny" data-ovapplyall="${esc(o.party)}|${esc(r.ln.code)}" title="Save this size for all orders & trucks">apply all</button>`
+              : `<button class="btn sec tiny" data-makeov="${esc(o.party)}|${esc(r.ln.code)}" title="Set custom size only for party ${esc(o.party)}">party only</button>`}
+          </div>
+          <div class="row" style="gap:4px;margin-top:3px;align-items:center">
+            <select data-planspec="${esc(r.ln.code)}" style="font-size:11px;padding:2px 4px;max-width:180px" title="Pick carton specification or set manual">
+              ${p.dimSrc==="manual" ? `<option value="manual" selected>— manual size (${p.l}×${p.w}×${p.h}) —</option>` : ""}
+              <option value="est" ${p.dimSrc==="est"?"selected":""}>— estimate —</option>
+              ${M.spec.filter(s=>!specFeat(s).na).map(s=>`<option value="${M.spec.indexOf(s)}" ${p.dimSrc==="spec"&&p.dimSpec===specLabel(s)?"selected":""}>${esc(specLabel(s))} · ${s.l}×${s.w}×${s.h}</option>`).join("")}
+            </select>
+            ${d.custom
+              ? `<span class="pill warn" title="Custom size for party ${esc(o.party)}. Click 'apply all' to save for all orders, or 'reset' to revert to product size.">party override</span>`
+              : p.dimSrc === "manual"
+              ? `<span class="pill ok" title="Manually changed by you – stays locked and saved across all trucks">manual ✓</span>`
+              : p.dimSrc === "spec"
+              ? (p.dimAuto
+                  ? `<span class="pill warn" title="Auto-matched from carton spec: ${esc(p.dimSpec||'')}. Type numbers or pick from dropdown to change">auto-matched ⚡</span>`
+                  : `<span class="pill ok" title="From carton specification: ${esc(p.dimSpec||'')}">from spec ✓</span>`)
+              : `<span class="pill warn" title="Estimated dimensions (not in carton spec). Enter real size in mm">estimate</span>`}
+          </div>
+          ${p.dimNote ? `<div class="muted small" style="font-size:10.5px">${esc(p.dimNote)}</div>` : ""}
+        </td></tr>`;
     }
     h += `</table></div></details></div>`;
   }
@@ -1436,7 +1948,7 @@ function renderSettings(){
         <div class="small" style="margin-top:8px">${M.spec.length ? `<span class="pill ok">Loaded</span> ${esc(M.specFile||"")} · ${M.spec.length} sizes${nP?` · ${sized} of ${nP} products sized`:""}` : `<span class="pill warn">Not loaded</span> Until then, sizes are estimates.`}</div></div>
       <div class="card" style="margin:0"><h3>Delivery order format (for export)</h3>
         <div class="drop" data-drop="tpl"><b>Drop your delivery order Excel (.xlsx)</b> or click to choose<br><span class="muted small">e.g. "SID DO 44 ( GAIL - RAJKOT ).xlsx" – each truck's export is filled into this exact format</span></div>
-        <div class="small" style="margin-top:8px">${M.doTpl ? `<span class="pill ok">Loaded</span> ${esc(M.doTpl.name)} · saved ${esc(M.doTpl.at||"")} <button class="btn sec tiny" id="tplRemove">Remove (use built-in format)</button>`
+        <div class="small" style="margin-top:8px">${M.doTpl ? `<span class="pill ok">Loaded</span> ${esc(M.doTpl.name)} · saved ${esc(M.doTpl.at||"")} <button class="btn sec tiny" id="tplReset">Reset to built-in format</button>`
           : `<span class="pill warn">Not loaded</span> Export uses the built-in copy of the format.`}</div></div>
       <div class="card" style="margin:0"><h3>Load all files at once</h3>
         <div class="drop" data-drop="all"><b>Drop all files together</b> or click and select several<br><span class="muted small">QC weights, carton specification, delivery order format and DO files in one go – each is recognised automatically</span></div></div>
@@ -1469,6 +1981,49 @@ document.addEventListener("click", e => {
   if(vw){ const [pi,ti,mode] = vw.dataset.view.split("|"); openViewer(+pi, +ti, mode); return; }
   if(t.id==="vclose" || t.id==="viewer"){ closeViewer(); return; }
   if(t.id==="vfinal"){ finalizeViewer(); return; }
+  if(t.id==="btnOpenGuide"){ openGuideDrawer(); return; }
+  if(t.id==="drawerCloseBtn" || t.id==="drawerCloseBtn2" || t.id==="drawerBackdrop"){ closeGuideDrawer(); return; }
+  if(t.id==="tourReplayBtn"){ closeGuideDrawer(); openTourModal(0); return; }
+  if(t.id==="tourCloseBtn" || t.id==="tourSkipBtn"){ closeTourModal(); return; }
+  if(t.id==="tourNextBtn"){ nextTourStep(); return; }
+  if(t.id==="tourPrevBtn"){ prevTourStep(); return; }
+  if(t.dataset.dot !== undefined){ currentTourStep = +t.dataset.dot; updateTourStepUI(); return; }
+  if(t.id==="tplReset"){ if(confirm("Reset delivery order format to the built-in template?")){ M.doTpl = structuredClone(BUILTIN_DOTPL); saveM(); render(); toast("Template reset to built-in"); } return; }
+  if(t.dataset.makeov){
+    const [party, code] = t.dataset.makeov.split("|");
+    const p = M.products[code];
+    if(p){
+      M.overrides[party] = M.overrides[party] || {};
+      M.overrides[party][code] = { l: p.l, w: p.w, h: p.h };
+      saveM(); renderPlan(); toast(`Party override created for ${party}`);
+    }
+    return;
+  }
+  if(t.dataset.ovapplyall){
+    const [party, code] = t.dataset.ovapplyall.split("|");
+    const cur = dimsFor(party, code);
+    const p = M.products[code];
+    if(p && cur){
+      p.l = cur.l; p.w = cur.w; p.h = cur.h;
+      p.dimSrc = "manual"; p.dimSpec = ""; p.dimNote = ""; p.dimAuto = false; p.dimLocked = true;
+      delete M.overrides[party][code];
+      if(!Object.keys(M.overrides[party]).length) delete M.overrides[party];
+      packCache.clear(); saveM(); renderPlan(); toast(`Applied ${p.l}×${p.w}×${p.h} mm to all orders/trucks`);
+    }
+    return;
+  }
+  if(t.id==="v_dim_save"){
+    const code = t.dataset.vcode;
+    const p = M.products[code];
+    const l = Number($("#v_dim_l").value), w = Number($("#v_dim_w").value), h = Number($("#v_dim_h").value);
+    if(p && l>0 && w>0 && h>0){
+      setProductDims(code, l, w, h);
+      toast(`Size updated to ${p.l}×${p.w}×${p.h} mm (manual)`);
+      drawViewer();
+    }
+    return;
+  }
+
   if(t.dataset.cqa !== undefined){
     const name = CARTON_PREFIX + t.dataset.cqa;
     let i = calcRows.findIndex(r => !r.name && !r.qty); if(i < 0){ calcRows.push({name:"", qty:""}); i = calcRows.length-1; }
@@ -1553,6 +2108,31 @@ document.addEventListener("change", e => {
     setTimeout(() => { const a = document.activeElement, keep = a && a.dataset ? (a.dataset.cr ? `[data-cr="${a.dataset.cr}"]` : a.dataset.cv ? `[data-cv="${a.dataset.cv}"]` : null) : null;
       renderCalc(); if(keep){ const n = document.querySelector(keep); if(n) n.focus(); } }, 0);
     return; }
+  
+  if(d.pdim){
+    const [c, k] = d.pdim.split("|");
+    const p = M.products[c];
+    if(p){
+      p[k] = Math.max(1, Math.round(Number(t.value)||p[k]));
+      p.dimSrc = "manual"; p.dimSpec = ""; p.dimNote = ""; p.dimAuto = false; p.dimLocked = true;
+      packCache.clear(); saveM();
+      setTimeout(() => { renderPlan(); }, 0);
+      toast(`Product size updated to ${p.l}×${p.w}×${p.h} mm (manual)`);
+    }
+    return;
+  }
+  if(d.planspec !== undefined){
+    setProductSpec(d.planspec, t.value);
+    toast("Size updated");
+    renderPlan();
+    return;
+  }
+  if(t.id==="v_dim_spec"){
+    setProductSpec(t.dataset.vcode, t.value);
+    toast("Size updated");
+    drawViewer();
+    return;
+  }
   if(d.lv){ t.checked ? lineVer.add(d.lv) : lineVer.delete(d.lv); renderPlan(); return; }
   if(d.ds){ M.doSet[d.ds] = t.value; saveM(); return; }
   if(d.stdkg){ const [c] = d.stdkg.split("|"); setUnitKg(c, Number(t.value)); return; }
@@ -1849,7 +2429,31 @@ function buildScene(pk, L, planned){
   renderer.domElement.addEventListener("pointerup", e => {
     if(!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 5) return;   // was a drag, not a click
     const b = hitAt(e); pinned = b; showBox(b);
-    $("#vsel").innerHTML = b ? `<div class="card" style="margin:0;padding:10px;font-size:12px"><div class="muted small" style="margin-bottom:4px">Selected unit</div>${info(b)}</div>` : "";
+    const editSize3DHTML = b => {
+      if(!b) return "";
+      const r = b.g.r, d = b.g.d, p = M.products[r.code] || {};
+      return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+        <div style="font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:4px">
+          <span>✏️ Manually change size:</span>
+          <span class="help-tip" title="Edit dimensions in mm and click Apply to re-pack and update the 3D stack immediately.">?</span>
+        </div>
+        <div class="row" style="gap:4px;flex-wrap:nowrap;align-items:center">
+          <input class="n2" type="number" id="v_dim_l" value="${Math.round(d.l)}" style="width:58px" title="Length mm">
+          <span>×</span>
+          <input class="n2" type="number" id="v_dim_w" value="${Math.round(d.w)}" style="width:58px" title="Width mm">
+          <span>×</span>
+          <input class="n2" type="number" id="v_dim_h" value="${Math.round(d.h)}" style="width:58px" title="Height mm">
+          <button class="btn tiny" id="v_dim_save" data-vcode="${esc(r.code)}" style="padding:4px 8px;font-size:11px">Apply</button>
+        </div>
+        <div class="muted small" style="margin-top:5px">Or pick from carton spec:</div>
+        <select id="v_dim_spec" data-vcode="${esc(r.code)}" style="width:100%;font-size:11px;margin-top:2px">
+          ${p.dimSrc==="manual" ? `<option value="manual" selected>— manual size (${p.l}×${p.w}×${p.h}) —</option>` : ""}
+          <option value="est" ${p.dimSrc==="est"?"selected":""}>— estimate —</option>
+          ${M.spec.filter(s=>!specFeat(s).na).map(s=>`<option value="${M.spec.indexOf(s)}" ${p.dimSrc==="spec"&&p.dimSpec===specLabel(s)?"selected":""}>${esc(specLabel(s))} (${s.l}×${s.w}×${s.h})</option>`).join("")}
+        </select>
+      </div>`;
+    };
+    $("#vsel").innerHTML = b ? `<div class="card" style="margin:0;padding:10px;font-size:12px"><div class="muted small" style="margin-bottom:4px">Selected unit</div>${info(b)}${editSize3DHTML(b)}</div>` : "";
     if(b){ tip.innerHTML = info(b); place(e); } else tip.style.display = "none";
   });
   let raf = 0; const loop = () => { raf = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }; loop();
